@@ -96,10 +96,32 @@ index ef94e3f..c8e85c5 100644
                      Browser.openUrl(LaunchActivity.this, LocaleController.getString("TelegramFaqUrl", R.string.TelegramFaqUrl));
                      drawerLayoutContainer.closeDrawer(false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-index 49bf821..4496424 100644
+index 49bf821..6476645 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-@@ -65,7 +65,7 @@ public class LauncherIconController {
+@@ -9,13 +9,16 @@ import org.telegram.messenger.R;
+ 
+ public class LauncherIconController {
+     public static void tryFixLauncherIconIfNeeded() {
+-        for (LauncherIcon icon : LauncherIcon.values()) {
+-            if (isEnabled(icon)) {
+-                return;
++        try {
++            for (LauncherIcon icon : LauncherIcon.values()) {
++                if (isEnabled(icon)) {
++                    return;
++                }
+             }
+-        }
+ 
+-        setIcon(LauncherIcon.DEFAULT);
++            setIcon(LauncherIcon.DEFAULT);
++        } catch (Throwable ignored) {
++        }
+     }
+ 
+     public static boolean isEnabled(LauncherIcon icon) {
+@@ -65,7 +68,7 @@ public class LauncherIconController {
              this.background = background;
              this.foreground = foreground;
              this.title = title;

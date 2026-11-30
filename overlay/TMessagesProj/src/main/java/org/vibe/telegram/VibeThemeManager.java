@@ -143,8 +143,14 @@ public final class VibeThemeManager {
     );
 
     private static volatile SparseIntArray colorCache = new SparseIntArray();
+    private static volatile boolean cacheDirty = true;
+    private static volatile boolean buildingCache = false;
 
     private VibeThemeManager() {
+    }
+
+    public static void markDirty() {
+        cacheDirty = true;
     }
 
     public static VibeThemePreset findPreset(String id) {
@@ -302,18 +308,40 @@ public final class VibeThemeManager {
         map.put(Theme.key_profile_actionIcon, onAccent);
 
         colorCache = map;
+        cacheDirty = false;
     }
 
     /**
      * Ultra-fast color lookup called at the top of {@link Theme#getColor(int, boolean[], boolean)}.
+     * Lazily builds the color table after Theme.<clinit> has completed.
      * Returns 0 if no Vibe override applies to {@code key}.
      */
     public static int resolveColorOverride(int key) {
-        SparseIntArray cache = colorCache;
-        if (cache == null || cache.size() == 0) {
+        if (buildingCache) {
             return 0;
         }
-        return cache.get(key, 0);
+        try {
+            if (cacheDirty) {
+                synchronized (VibeThemeManager.class) {
+                    if (cacheDirty && !buildingCache) {
+                        buildingCache = true;
+                        try {
+                            VibeConfig.ensureLoaded();
+                            rebuildCache();
+                        } finally {
+                            buildingCache = false;
+                        }
+                    }
+                }
+            }
+            SparseIntArray cache = colorCache;
+            if (cache == null || cache.size() == 0) {
+                return 0;
+            }
+            return cache.get(key, 0);
+        } catch (Throwable ignored) {
+            return 0;
+        }
     }
 
     /**
@@ -321,25 +349,29 @@ public final class VibeThemeManager {
      * Returns null to keep stock Roboto/asset font.
      */
     public static Typeface resolveTypefaceOverride(String assetPath) {
-        if (!VibeConfig.unlockCustomThemes || VibeConfig.customFontStyle == VibeConfig.FONT_SYSTEM_DEFAULT) {
-            return null;
-        }
-        boolean isBold = assetPath != null && (assetPath.contains("medium") || assetPath.contains("bold"));
-        boolean isItalic = assetPath != null && assetPath.contains("italic");
-        int style = (isBold && isItalic) ? Typeface.BOLD_ITALIC
-                : (isBold ? Typeface.BOLD : (isItalic ? Typeface.ITALIC : Typeface.NORMAL));
-
-        switch (VibeConfig.customFontStyle) {
-            case VibeConfig.FONT_SANS_LIGHT:
-                return Typeface.create("sans-serif-light", style);
-            case VibeConfig.FONT_MONOSPACE:
-                return Typeface.create(Typeface.MONOSPACE, style);
-            case VibeConfig.FONT_SERIF:
-                return Typeface.create(Typeface.SERIF, style);
-            case VibeConfig.FONT_CONDENSED:
-                return Typeface.create("sans-serif-condensed", style);
-            default:
+        try {
+            if (!VibeConfig.unlockCustomThemes || VibeConfig.customFontStyle == VibeConfig.FONT_SYSTEM_DEFAULT) {
                 return null;
+            }
+            boolean isBold = assetPath != null && (assetPath.contains("medium") || assetPath.contains("bold"));
+            boolean isItalic = assetPath != null && assetPath.contains("italic");
+            int style = (isBold && isItalic) ? Typeface.BOLD_ITALIC
+                    : (isBold ? Typeface.BOLD : (isItalic ? Typeface.ITALIC : Typeface.NORMAL));
+
+            switch (VibeConfig.customFontStyle) {
+                case VibeConfig.FONT_SANS_LIGHT:
+                    return Typeface.create("sans-serif-light", style);
+                case VibeConfig.FONT_MONOSPACE:
+                    return Typeface.create(Typeface.MONOSPACE, style);
+                case VibeConfig.FONT_SERIF:
+                    return Typeface.create(Typeface.SERIF, style);
+                case VibeConfig.FONT_CONDENSED:
+                    return Typeface.create("sans-serif-condensed", style);
+                default:
+                    return null;
+            }
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

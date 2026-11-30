@@ -131,62 +131,78 @@ public final class VibeConfig {
             if (loaded) {
                 return;
             }
-            SharedPreferences prefs = getPrefs();
-            if (prefs == null) {
-                return;
+            try {
+                SharedPreferences prefs = getPrefs();
+                if (prefs == null) {
+                    return;
+                }
+                // Privacy & Anti-Delete
+                antiDeleteMessages = prefs.getBoolean("antiDeleteMessages", true);
+                editHistoryLogger = prefs.getBoolean("editHistoryLogger", true);
+                ghostMode = prefs.getBoolean("ghostMode", false);
+                ghostHideOnline = prefs.getBoolean("ghostHideOnline", true);
+                ghostHideReadReceipts = prefs.getBoolean("ghostHideReadReceipts", true);
+                ghostHideTyping = prefs.getBoolean("ghostHideTyping", true);
+                disableStories = prefs.getBoolean("disableStories", false);
+                hidePhoneNumber = prefs.getBoolean("hidePhoneNumber", false);
+                hiddenChatsEnabled = prefs.getBoolean("hiddenChatsEnabled", true);
+                perChatPasscodeEnabled = prefs.getBoolean("perChatPasscodeEnabled", true);
+                bypassContentRestrictions = prefs.getBoolean("bypassContentRestrictions", true);
+
+                // Media & Performance
+                downloadSpeedBoost = prefs.getBoolean("downloadSpeedBoost", true);
+                bypassNoForwards = prefs.getBoolean("bypassNoForwards", true);
+                noSponsoredMessages = prefs.getBoolean("noSponsoredMessages", true);
+                disableReactionsAndAnimEmoji = prefs.getBoolean("disableReactionsAndAnimEmoji", false);
+
+                // AI & Power-User
+                aiVoiceTranscription = prefs.getBoolean("aiVoiceTranscription", true);
+                aiVoiceProvider = prefs.getInt("aiVoiceProvider", VOICE_PROVIDER_WHISPER);
+                aiVoiceEndpoint = prefs.getString("aiVoiceEndpoint", "https://api.openai.com/v1/audio/transcriptions");
+                aiVoiceApiKey = prefs.getString("aiVoiceApiKey", "");
+                aiVoiceModel = prefs.getString("aiVoiceModel", "whisper-1");
+
+                aiAutoTranslate = prefs.getBoolean("aiAutoTranslate", true);
+                aiTranslateOutgoing = prefs.getBoolean("aiTranslateOutgoing", false);
+                aiTranslateProvider = prefs.getInt("aiTranslateProvider", TRANSLATE_PROVIDER_GOOGLE_FREE);
+                aiTranslateEndpoint = prefs.getString("aiTranslateEndpoint", "https://libretranslate.com/translate");
+                aiTranslateApiKey = prefs.getString("aiTranslateApiKey", "");
+                aiTranslateTargetLang = prefs.getString("aiTranslateTargetLang", "en");
+
+                unlimitedLocalPins = prefs.getBoolean("unlimitedLocalPins", true);
+                confirmBeforeCall = prefs.getBoolean("confirmBeforeCall", true);
+                doubleTapAction = prefs.getInt("doubleTapAction", DOUBLE_TAP_REPLY);
+                showIdAndDcInfo = prefs.getBoolean("showIdAndDcInfo", true);
+                unlimitedAccounts = prefs.getBoolean("unlimitedAccounts", true);
+
+                // UI/UX & Themes
+                unlockCustomThemes = prefs.getBoolean("unlockCustomThemes", true);
+                activeThemePreset = prefs.getString("activeThemePreset", THEME_VIBE_DEFAULT);
+                customFontStyle = prefs.getInt("customFontStyle", FONT_SYSTEM_DEFAULT);
+                customBubbleRadius = prefs.getInt("customBubbleRadius", 15);
+                customBlurAlpha = prefs.getInt("customBlurAlpha", 85);
+                customAccentColor = prefs.getInt("customAccentColor", 0);
+
+                VibeThemeManager.markDirty();
+                loaded = true;
+            } catch (Throwable ignored) {
+                // Keep safe defaults if called during very early bootstrap
             }
-            // Privacy & Anti-Delete
-            antiDeleteMessages = prefs.getBoolean("antiDeleteMessages", true);
-            editHistoryLogger = prefs.getBoolean("editHistoryLogger", true);
-            ghostMode = prefs.getBoolean("ghostMode", false);
-            ghostHideOnline = prefs.getBoolean("ghostHideOnline", true);
-            ghostHideReadReceipts = prefs.getBoolean("ghostHideReadReceipts", true);
-            ghostHideTyping = prefs.getBoolean("ghostHideTyping", true);
-            disableStories = prefs.getBoolean("disableStories", false);
-            hidePhoneNumber = prefs.getBoolean("hidePhoneNumber", false);
-            hiddenChatsEnabled = prefs.getBoolean("hiddenChatsEnabled", true);
-            perChatPasscodeEnabled = prefs.getBoolean("perChatPasscodeEnabled", true);
-            bypassContentRestrictions = prefs.getBoolean("bypassContentRestrictions", true);
+        }
+    }
 
-            // Media & Performance
-            downloadSpeedBoost = prefs.getBoolean("downloadSpeedBoost", true);
-            bypassNoForwards = prefs.getBoolean("bypassNoForwards", true);
-            noSponsoredMessages = prefs.getBoolean("noSponsoredMessages", true);
-            disableReactionsAndAnimEmoji = prefs.getBoolean("disableReactionsAndAnimEmoji", false);
-
-            // AI & Power-User
-            aiVoiceTranscription = prefs.getBoolean("aiVoiceTranscription", true);
-            aiVoiceProvider = prefs.getInt("aiVoiceProvider", VOICE_PROVIDER_WHISPER);
-            aiVoiceEndpoint = prefs.getString("aiVoiceEndpoint", "https://api.openai.com/v1/audio/transcriptions");
-            aiVoiceApiKey = prefs.getString("aiVoiceApiKey", "");
-            aiVoiceModel = prefs.getString("aiVoiceModel", "whisper-1");
-
-            aiAutoTranslate = prefs.getBoolean("aiAutoTranslate", true);
-            aiTranslateOutgoing = prefs.getBoolean("aiTranslateOutgoing", false);
-            aiTranslateProvider = prefs.getInt("aiTranslateProvider", TRANSLATE_PROVIDER_GOOGLE_FREE);
-            aiTranslateEndpoint = prefs.getString("aiTranslateEndpoint", "https://libretranslate.com/translate");
-            aiTranslateApiKey = prefs.getString("aiTranslateApiKey", "");
-            aiTranslateTargetLang = prefs.getString("aiTranslateTargetLang", "en");
-
-            unlimitedLocalPins = prefs.getBoolean("unlimitedLocalPins", true);
-            confirmBeforeCall = prefs.getBoolean("confirmBeforeCall", true);
-            doubleTapAction = prefs.getInt("doubleTapAction", DOUBLE_TAP_REPLY);
-            showIdAndDcInfo = prefs.getBoolean("showIdAndDcInfo", true);
-            unlimitedAccounts = prefs.getBoolean("unlimitedAccounts", true);
-
-            // UI/UX & Themes
-            unlockCustomThemes = prefs.getBoolean("unlockCustomThemes", true);
-            activeThemePreset = prefs.getString("activeThemePreset", THEME_VIBE_DEFAULT);
-            customFontStyle = prefs.getInt("customFontStyle", FONT_SYSTEM_DEFAULT);
-            customBubbleRadius = prefs.getInt("customBubbleRadius", 15);
-            customBlurAlpha = prefs.getInt("customBlurAlpha", 85);
-            customAccentColor = prefs.getInt("customAccentColor", 0);
-
+    /**
+     * Called safely from ApplicationLoader.postInitApplication() AFTER SharedConfig.loadConfig()
+     * and NativeLoader.initNativeLibs() have completed.
+     */
+    public static void applyStartupOverrides() {
+        ensureLoaded();
+        try {
             if (unlockCustomThemes && customBubbleRadius >= 0) {
                 SharedConfig.bubbleRadius = customBubbleRadius;
             }
-            VibeThemeManager.rebuildCache();
-            loaded = true;
+            VibeThemeManager.markDirty();
+        } catch (Throwable ignored) {
         }
     }
 

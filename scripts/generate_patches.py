@@ -217,9 +217,17 @@ def getAppHash(){
 
     replace_once(
         "TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java",
-        """        super.onCreate();""",
-        """        super.onCreate();
-        org.vibe.telegram.VibeConfig.ensureLoaded();""",
+        """        SharedConfig.loadConfig();
+        SharedPrefsHelper.init(applicationContext);""",
+        """        SharedConfig.loadConfig();
+        org.vibe.telegram.VibeConfig.applyStartupOverrides();
+        SharedPrefsHelper.init(applicationContext);""",
+    )
+
+    replace_once(
+        "TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java",
+        """        return new File("/data/data/org.telegram.messenger/files");""",
+        """        return new File("/data/data/com.vibe.telegram/files");""",
     )
 
     emit_patch("01_build_and_branding.patch", files)
@@ -230,6 +238,8 @@ def build_02_userconfig_accounts():
         "TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java",
         "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java",
         "TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java",
+        "TMessagesProj/jni/tgnet/Defines.h",
+        "TMessagesProj/jni/tgnet/ConnectionsManager.cpp",
     ]
     replace_once(
         files[0],
@@ -255,6 +265,55 @@ def build_02_userconfig_accounts():
                 if (!UserConfig.hasPremiumOnAccounts() && UserConfig.getActivatedAccountsCount() >= vibeAllowed) {
                     freeAccounts = 0;
                 }""",
+    )
+    replace_once(
+        files[3],
+        "#define MAX_ACCOUNT_COUNT 5",
+        "#define MAX_ACCOUNT_COUNT 16",
+    )
+    replace_once(
+        files[4],
+        """ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
+    switch (instanceNum) {
+        case 0:
+            static ConnectionsManager instance0(0);
+            return instance0;
+        case 1:
+            static ConnectionsManager instance1(1);
+            return instance1;
+        case 2:
+            static ConnectionsManager instance2(2);
+            return instance2;
+        case 3:
+            static ConnectionsManager instance3(3);
+            return instance3;
+        case 4:
+        default:
+            static ConnectionsManager instance4(4);
+            return instance4;
+    }
+}""",
+        """ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
+    switch (instanceNum) {
+        case 0:  { static ConnectionsManager instance0(0);   return instance0; }
+        case 1:  { static ConnectionsManager instance1(1);   return instance1; }
+        case 2:  { static ConnectionsManager instance2(2);   return instance2; }
+        case 3:  { static ConnectionsManager instance3(3);   return instance3; }
+        case 4:  { static ConnectionsManager instance4(4);   return instance4; }
+        case 5:  { static ConnectionsManager instance5(5);   return instance5; }
+        case 6:  { static ConnectionsManager instance6(6);   return instance6; }
+        case 7:  { static ConnectionsManager instance7(7);   return instance7; }
+        case 8:  { static ConnectionsManager instance8(8);   return instance8; }
+        case 9:  { static ConnectionsManager instance9(9);   return instance9; }
+        case 10: { static ConnectionsManager instance10(10); return instance10; }
+        case 11: { static ConnectionsManager instance11(11); return instance11; }
+        case 12: { static ConnectionsManager instance12(12); return instance12; }
+        case 13: { static ConnectionsManager instance13(13); return instance13; }
+        case 14: { static ConnectionsManager instance14(14); return instance14; }
+        case 15:
+        default: { static ConnectionsManager instance15(15); return instance15; }
+    }
+}""",
     )
     emit_patch("02_userconfig_accounts.patch", files)
 
@@ -995,7 +1054,31 @@ def build_10_voip_theme_and_drawer():
         }
         synchronized (typefaceCache) {""",
     )
-    # 4. Unlock all custom launcher icons without Premium
+    # 4. Unlock all custom launcher icons without Premium & guard startup PackageManager call
+    replace_once(
+        files[3],
+        """    public static void tryFixLauncherIconIfNeeded() {
+        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (isEnabled(icon)) {
+                return;
+            }
+        }
+
+        setIcon(LauncherIcon.DEFAULT);
+    }""",
+        """    public static void tryFixLauncherIconIfNeeded() {
+        try {
+            for (LauncherIcon icon : LauncherIcon.values()) {
+                if (isEnabled(icon)) {
+                    return;
+                }
+            }
+
+            setIcon(LauncherIcon.DEFAULT);
+        } catch (Throwable ignored) {
+        }
+    }""",
+    )
     replace_once(
         files[3],
         """            this.premium = premium;""",

@@ -127,17 +127,26 @@ index 82dc4d7..26d47d8 100644
 +-dontwarn org.vibe.telegram.**
 \ No newline at end of file
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-index 00c846b..72a389a 100644
+index 00c846b..456321a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-@@ -242,6 +242,7 @@ public class ApplicationLoader extends Application {
+@@ -139,7 +139,7 @@ public class ApplicationLoader extends Application {
+         } catch (Exception e) {
+             FileLog.e(e);
+         }
+-        return new File("/data/data/org.telegram.messenger/files");
++        return new File("/data/data/com.vibe.telegram/files");
+     }
+ 
+     public static void postInitApplication() {
+@@ -199,6 +199,7 @@ public class ApplicationLoader extends Application {
          }
  
-         super.onCreate();
-+        org.vibe.telegram.VibeConfig.ensureLoaded();
- 
-         if (BuildVars.LOGS_ENABLED) {
-             FileLog.d("app start time = " + (startTime = SystemClock.elapsedRealtime()));
+         SharedConfig.loadConfig();
++        org.vibe.telegram.VibeConfig.applyStartupOverrides();
+         SharedPrefsHelper.init(applicationContext);
+         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
+             UserConfig.getInstance(a).loadConfig();
 diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
 index 14c630b..06ab70a 100644
 --- a/TMessagesProj/src/main/res/values/strings.xml
