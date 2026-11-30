@@ -1,0 +1,110 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index d862b23..e73d7b2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -3522,6 +3522,35 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+     }
+ 
+     public void sendMessage(SendMessageParams sendMessageParams) {
++        org.vibe.telegram.VibeConfig.ensureLoaded();
++        if (org.vibe.telegram.VibeConfig.aiAutoTranslate
++                && org.vibe.telegram.VibeConfig.aiTranslateOutgoing
++                && sendMessageParams != null
++                && !android.text.TextUtils.isEmpty(sendMessageParams.message)
++                && sendMessageParams.photo == null
++                && sendMessageParams.document == null
++                && (sendMessageParams.params == null || !"1".equals(sendMessageParams.params.get("vibe_translated")))
++                && getMessagesController().getTranslateController().isTranslatingDialog(sendMessageParams.peer)) {
++            if (sendMessageParams.params == null) {
++                sendMessageParams.params = new HashMap<>();
++            }
++            sendMessageParams.params.put("vibe_translated", "1");
++            String targetLang = getMessagesController().getTranslateController().getDialogTranslateTo(sendMessageParams.peer);
++            org.vibe.telegram.VibeAiService.translateText(sendMessageParams.message, targetLang, new org.vibe.telegram.VibeAiService.TextCallback() {
++                @Override
++                public void onSuccess(String result) {
++                    if (!android.text.TextUtils.isEmpty(result)) {
++                        sendMessageParams.message = result;
++                    }
++                    sendMessage(sendMessageParams);
++                }
++                @Override
++                public void onError(String error) {
++                    sendMessage(sendMessageParams);
++                }
++            });
++            return;
++        }
+         String message = sendMessageParams.message;
+         String caption = sendMessageParams.caption;
+         TLRPC.MessageMedia location = sendMessageParams.location;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+index 06ced99..bbc567d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+@@ -66,6 +66,10 @@ public class TranslateController extends BaseController {
+     }
+ 
+     public boolean isFeatureAvailable() {
++        org.vibe.telegram.VibeConfig.ensureLoaded();
++        if (org.vibe.telegram.VibeConfig.aiAutoTranslate) {
++            return true;
++        }
+         return isChatTranslateEnabled() && UserConfig.getInstance(currentAccount).isPremium();
+     }
+ 
+@@ -798,6 +802,40 @@ public class TranslateController extends BaseController {
+                     }
+                 }
+ 
++                org.vibe.telegram.VibeConfig.ensureLoaded();
++                if (org.vibe.telegram.VibeConfig.aiAutoTranslate) {
++                    final ArrayList<Integer> vIds;
++                    final ArrayList<Utilities.Callback3<Integer, TLRPC.TL_textWithEntities, String>> vCallbacks;
++                    final ArrayList<TLRPC.TL_textWithEntities> vTexts;
++                    synchronized (TranslateController.this) {
++                        vIds = new ArrayList<>(pendingTranslation1.messageIds);
++                        vCallbacks = new ArrayList<>(pendingTranslation1.callbacks);
++                        vTexts = new ArrayList<>(pendingTranslation1.messageTexts);
++                    }
++                    java.util.List<String> plainInputs = new ArrayList<>(vTexts.size());
++                    for (int i = 0; i < vTexts.size(); i++) {
++                        plainInputs.add(vTexts.get(i) != null ? vTexts.get(i).text : "");
++                    }
++                    org.vibe.telegram.VibeAiService.translateBatch(plainInputs, pendingTranslation1.language, translatedList -> {
++                        int count = Math.min(vCallbacks.size(), translatedList.size());
++                        for (int i = 0; i < count; i++) {
++                            String tr = translatedList.get(i);
++                            if (tr != null) {
++                                TLRPC.TL_textWithEntities out = new TLRPC.TL_textWithEntities();
++                                out.text = tr;
++                                vCallbacks.get(i).run(vIds.get(i), out, pendingTranslation1.language);
++                            } else {
++                                vCallbacks.get(i).run(vIds.get(i), null, pendingTranslation1.language);
++                            }
++                        }
++                        synchronized (TranslateController.this) {
++                            for (int i = 0; i < vIds.size(); i++) {
++                                loadingTranslations.remove(vIds.get(i));
++                            }
++                        }
++                    });
++                    return;
++                }
+                 TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+                 req.flags |= 1;
+                 req.peer = getMessagesController().getInputPeer(dialogId);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
+index a4d50b9..8b6082f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
+@@ -674,6 +674,9 @@ public class TranscribeButton {
+                     NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) true, (Boolean) true);
+                 });
+             } else {
++                if (org.vibe.telegram.VibeHooks.handleExternalVoiceTranscription(messageObject)) {
++                    return;
++                }
+                 if (BuildVars.LOGS_ENABLED) {
+                     FileLog.d("sending Transcription request, msg_id=" + messageId + " dialog_id=" + dialogId);
+                 }

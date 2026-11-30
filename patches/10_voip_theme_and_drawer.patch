@@ -1,0 +1,110 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+index 7c80807..df1aee9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -2106,6 +2106,10 @@ public class AndroidUtilities {
+     }
+ 
+     public static Typeface getTypeface(String assetPath) {
++        Typeface vibeFont = org.vibe.telegram.VibeThemeManager.resolveTypefaceOverride(assetPath);
++        if (vibeFont != null) {
++            return vibeFont;
++        }
+         synchronized (typefaceCache) {
+             if (!typefaceCache.containsKey(assetPath)) {
+                 try {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index 4fa4bb5..09e5b6d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -9485,6 +9485,10 @@ public class Theme {
+     }
+ 
+     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
++        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
++        if (vibeColor != 0) {
++            return vibeColor;
++        }
+         if (!ignoreAnimation && animatingColors != null) {
+             int index = animatingColors.indexOfKey(key);
+             if (index >= 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
+index f11b3a5..e10186e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
+@@ -353,6 +353,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
+         }
+         items.add(new Item(11, LocaleController.getString("SavedMessages", R.string.SavedMessages), savedIcon));
+         items.add(new Item(8, LocaleController.getString("Settings", R.string.Settings), settingsIcon));
++        items.add(new Item(190, LocaleController.getString("VibeSettings", R.string.VibeSettings), R.drawable.ic_vibe_settings));
+         items.add(null); // divider
+         items.add(new Item(7, LocaleController.getString("InviteFriends", R.string.InviteFriends), inviteIcon));
+         items.add(new Item(13, LocaleController.getString("TelegramFeatures", R.string.TelegramFeatures), helpIcon));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java
+index 5acfcc3..86e23c8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DrawerProfileCell.java
+@@ -710,7 +710,7 @@ public class DrawerProfileCell extends FrameLayout implements NotificationCenter
+         }
+         animatedStatus.setColor(Theme.getColor(Theme.isCurrentThemeDark() ? Theme.key_chats_verifiedBackground : Theme.key_chats_menuPhoneCats));
+         status.setColor(Theme.getColor(Theme.isCurrentThemeDark() ? Theme.key_chats_verifiedBackground : Theme.key_chats_menuPhoneCats));
+-        phoneTextView.setText(PhoneFormat.getInstance().format("+" + user.phone));
++        phoneTextView.setText(org.vibe.telegram.VibeHooks.formatPhoneOrMask(PhoneFormat.getInstance().format("+" + user.phone)));
+         AvatarDrawable avatarDrawable = new AvatarDrawable(user);
+         avatarDrawable.setColor(Theme.getColor(Theme.key_avatar_backgroundInProfileBlue));
+         avatarImageView.setForUserOrChat(user, avatarDrawable);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
+index ca866c4..e24f905 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPHelper.java
+@@ -108,6 +108,11 @@ public class VoIPHelper {
+ 				permissions.add(Manifest.permission.CAMERA);
+ 			}
+ 			if (permissions.isEmpty()) {
++				String targetName = user != null ? ContactsController.formatName(user.first_name, user.last_name) : "";
++				if (org.vibe.telegram.VibeHooks.confirmBeforeCallIfNeeded(activity, targetName, videoCall,
++						() -> initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance))) {
++					return;
++				}
+ 				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+ 			} else {
+ 				activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
+@@ -152,6 +157,11 @@ public class VoIPHelper {
+ 				permissions.add(Manifest.permission.RECORD_AUDIO);
+ 			}
+ 			if (permissions.isEmpty()) {
++				String targetName = chat != null ? chat.title : "";
++				if (org.vibe.telegram.VibeHooks.confirmBeforeCallIfNeeded(activity, targetName, false,
++						() -> initiateCall(null, chat, hash, false, false, createCall, checkJoiner, activity, fragment, accountInstance))) {
++					return;
++				}
+ 				initiateCall(null, chat, hash, false, false, createCall, checkJoiner, activity, fragment, accountInstance);
+ 			} else {
+ 				activity.requestPermissions(permissions.toArray(new String[0]), 103);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index ef94e3f..c8e85c5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -625,6 +625,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                     drawerLayoutContainer.closeDrawer(false);
+                 } else if (id == 8) {
+                     openSettings(false);
++                } else if (id == 190) {
++                    presentFragment(new org.vibe.telegram.ui.VibeSettingsActivity());
++                    drawerLayoutContainer.closeDrawer(false);
+                 } else if (id == 9) {
+                     Browser.openUrl(LaunchActivity.this, LocaleController.getString("TelegramFaqUrl", R.string.TelegramFaqUrl));
+                     drawerLayoutContainer.closeDrawer(false);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 49bf821..4496424 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -65,7 +65,7 @@ public class LauncherIconController {
+             this.background = background;
+             this.foreground = foreground;
+             this.title = title;
+-            this.premium = premium;
++            this.premium = false;
+         }
+     }
+ }

@@ -1,0 +1,190 @@
+name: Build Vibe Telegram Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: "Build flavor (arm64 for Android 9+ 64-bit devices, afat for universal APK)"
+        required: false
+        default: "arm64"
+        type: choice
+        options:
+          - arm64
+          - afat
+
+env:
+  UPSTREAM_REPO: https://github.com/Telegram-FOSS-Team/Telegram-FOSS.git
+  UPSTREAM_TAG: v10.14.3
+  NDK_VERSION: "21.4.7075529"
+  CMAKE_VERSION: "3.10.2.4988404"
+  BUILD_TOOLS_VERSION: "33.0.0"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout Vibe Telegram repository
+        uses: actions/checkout@v4
+        with:
+          path: vibe-repo
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: Set up Go (required by BoringSSL)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+
+      - name: Install native build tools (Ninja, Yasm, Perl, Python3)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build yasm nasm perl python3 cmake pkg-config
+
+      - name: Install Android SDK, NDK 21.4, and CMake 3.10.2
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-33" \
+            "build-tools;${BUILD_TOOLS_VERSION}" \
+            "ndk;${NDK_VERSION}" \
+            "cmake;${CMAKE_VERSION}"
+
+      - name: Clone upstream Telegram-FOSS (${{ env.UPSTREAM_TAG }})
+        run: |
+          git clone --depth 1 --branch "${UPSTREAM_TAG}" --recursive --shallow-submodules \
+            "${UPSTREAM_REPO}" upstream
+
+      - name: Determine target ABI flavor
+        id: target
+        run: |
+          FLAVOR="${{ github.event.inputs.flavor || 'arm64' }}"
+          echo "flavor=${FLAVOR}" >> "$GITHUB_OUTPUT"
+          if [ "$FLAVOR" = "afat" ]; then
+            echo "native_args=" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:TMessagesProj_App:assembleAfatRelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "native_args=arm64" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:TMessagesProj_App:assembleArm64Release" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache native prebuilt static libraries (libvpx, ffmpeg, boringssl)
+        id: native-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            upstream/TMessagesProj/jni/libvpx/build
+            upstream/TMessagesProj/jni/ffmpeg/build
+            upstream/TMessagesProj/jni/boringssl/build
+          key: vibe-native-${{ env.UPSTREAM_TAG }}-${{ steps.target.outputs.flavor }}-v1
+
+      - name: Patch BoringSSL headers (required for CMake on cache hit or miss)
+        working-directory: upstream/TMessagesProj/jni
+        run: |
+          chmod +x patch_boringssl.sh
+          ./patch_boringssl.sh
+
+      - name: Build native dependencies (libvpx, FFmpeg, BoringSSL)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        working-directory: upstream/TMessagesProj/jni
+        run: |
+          export NDK="${ANDROID_HOME}/ndk/${NDK_VERSION}"
+          export NINJA_PATH="$(which ninja)"
+          export PATH="${NDK}:${PATH}"
+          chmod +x build_libvpx_clang.sh build_ffmpeg_clang.sh patch_ffmpeg.sh build_boringssl.sh
+
+          echo "=== Building libvpx (${{ steps.target.outputs.flavor }}) ==="
+          ./build_libvpx_clang.sh ${{ steps.target.outputs.native_args }}
+
+          echo "=== Building FFmpeg (${{ steps.target.outputs.flavor }}) ==="
+          ./build_ffmpeg_clang.sh ${{ steps.target.outputs.native_args }}
+          ./patch_ffmpeg.sh
+
+          echo "=== Building BoringSSL (${{ steps.target.outputs.flavor }}) ==="
+          ./build_boringssl.sh ${{ steps.target.outputs.native_args }}
+
+      - name: Apply Vibe Telegram modular overlay & verified patches
+        run: |
+          python3 vibe-repo/scripts/apply_vibe_patches.py upstream
+
+      - name: Configure Telegram API keys
+        working-directory: upstream
+        env:
+          TG_APP_ID: ${{ secrets.TG_APP_ID }}
+          TG_APP_HASH: ${{ secrets.TG_APP_HASH }}
+        run: |
+          APP_ID_VAL="${TG_APP_ID:-4}"
+          APP_HASH_VAL="${TG_APP_HASH:-014b35b6184100b085b0d0572f9b5103}"
+          printf "APP_ID=%s\nAPP_HASH=%s\n" "$APP_ID_VAL" "$APP_HASH_VAL" > API_KEYS
+          cp API_KEYS TMessagesProj/API_KEYS
+
+      - name: Prepare release signing keystore
+        env:
+          VIBE_KEYSTORE_BASE64: ${{ secrets.VIBE_KEYSTORE_BASE64 }}
+          VIBE_KEYSTORE_PASSWORD: ${{ secrets.VIBE_KEYSTORE_PASSWORD }}
+          VIBE_KEY_ALIAS: ${{ secrets.VIBE_KEY_ALIAS }}
+          VIBE_KEY_PASSWORD: ${{ secrets.VIBE_KEY_PASSWORD }}
+        run: |
+          KS_PATH="${{ github.workspace }}/vibe-release.jks"
+          if [ -n "$VIBE_KEYSTORE_BASE64" ]; then
+            echo "$VIBE_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storepass "${VIBE_KEYSTORE_PASSWORD:-vibetelegram}" \
+              -alias "${VIBE_KEY_ALIAS:-vibe}" \
+              -keypass "${VIBE_KEY_PASSWORD:-vibetelegram}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Vibe Telegram, OU=Android, O=Vibe, L=Internet, C=US"
+          fi
+          echo "VIBE_KEYSTORE_PATH=${KS_PATH}" >> "$GITHUB_ENV"
+          echo "VIBE_KEYSTORE_PASSWORD=${VIBE_KEYSTORE_PASSWORD:-vibetelegram}" >> "$GITHUB_ENV"
+          echo "VIBE_KEY_ALIAS=${VIBE_KEY_ALIAS:-vibe}" >> "$GITHUB_ENV"
+          echo "VIBE_KEY_PASSWORD=${VIBE_KEY_PASSWORD:-vibetelegram}" >> "$GITHUB_ENV"
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: vibe-gradle-${{ env.UPSTREAM_TAG }}-${{ hashFiles('vibe-repo/patches/01_build_and_branding.patch') }}
+          restore-keys: |
+            vibe-gradle-${{ env.UPSTREAM_TAG }}-
+
+      - name: Build Vibe Telegram Release APK
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew ${{ steps.target.outputs.gradle_task }} \
+            --no-daemon \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx6144m -XX:MaxMetaspaceSize=1024m"
+
+      - name: Locate & rename Release APK
+        run: |
+          mkdir -p dist
+          APK_PATH="$(find upstream/TMessagesProj_App/build/outputs/apk -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: No APK found in build outputs!"
+            exit 1
+          fi
+          OUT_APK="dist/vibe-telegram-${{ steps.target.outputs.flavor }}-release.apk"
+          cp "$APK_PATH" "$OUT_APK"
+          ls -lh "$OUT_APK"
+
+      - name: Upload Vibe Telegram Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibe-telegram-${{ steps.target.outputs.flavor }}-release-apk
+          path: dist/*.apk
+          retention-days: 30

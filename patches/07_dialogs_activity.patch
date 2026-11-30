@@ -1,0 +1,53 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index e564262..673446b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3281,6 +3281,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             }
+             if (folderId == 0) {
+                 actionBar.setSupportsHolidayImage(true);
++                actionBar.setOnLongClickListener(v -> {
++                    org.vibe.telegram.VibeHooks.onDialogsHeaderSecretLongPress(getParentActivity(), currentAccount, () -> {
++                        if (getActionBar() != null) {
++                            getActionBar().setTitle(org.vibe.telegram.VibeConfig.showingHiddenChats
++                                    ? "Hidden Chats" : LocaleController.getString("AppName", R.string.AppName));
++                        }
++                        updateVisibleRows(0);
++                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
++                    });
++                    return true;
++                });
+             }
+         }
+         if (!onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) {
+@@ -10788,7 +10799,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         }
+         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
+         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
+-            return messagesController.getDialogs(folderId);
++            return org.vibe.telegram.VibeHooks.filterAndSortDialogs(currentAccount, messagesController.getDialogs(folderId));
+         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
+             return messagesController.dialogsServerOnly;
+         } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
+@@ -11301,6 +11312,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     }
+ 
+     public void didSelectResult(final long dialogId, int topicId, boolean useAlert, final boolean param, TopicsFragment topicsFragment) {
++        if (org.vibe.telegram.VibeHooks.interceptLockedDialogOpen(getParentActivity(), currentAccount, dialogId,
++                () -> didSelectResult(dialogId, topicId, useAlert, param, topicsFragment))) {
++            return;
++        }
+         if (!checkCanWrite(dialogId)) {
+             return;
+         }
+@@ -12461,6 +12476,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+ 
+         hasOnlySlefStories = onlySelfStories;
+ 
++        if (org.vibe.telegram.VibeHooks.shouldHideStories()) {
++            onlySelfStories = false;
++            newVisibility = false;
++        }
+         boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
+         dialogStoriesCellVisible = onlySelfStories || newVisibility;
+ 

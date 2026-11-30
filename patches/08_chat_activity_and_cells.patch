@@ -1,0 +1,184 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index 8673e70..d666901 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -8905,6 +8905,9 @@ public class MessageObject {
+     }
+ 
+     public boolean isAnimatedEmoji() {
++        if (org.vibe.telegram.VibeHooks.shouldDisableReactionsAndAnimEmoji()) {
++            return false;
++        }
+         return emojiAnimatedSticker != null || emojiAnimatedStickerId != null;
+     }
+ 
+@@ -9366,7 +9369,7 @@ public class MessageObject {
+ 
+     public boolean canForwardMessage() {
+         if (isQuickReply()) return false;
+-        return !(messageOwner instanceof TLRPC.TL_message_secret) && !needDrawBluredPreview() && !isLiveLocation() && type != MessageObject.TYPE_PHONE_CALL && !isSponsored() && !messageOwner.noforwards;
++        return !(messageOwner instanceof TLRPC.TL_message_secret) && !needDrawBluredPreview() && !isLiveLocation() && type != MessageObject.TYPE_PHONE_CALL && !isSponsored() && (org.vibe.telegram.VibeHooks.shouldBypassNoForwards() || !messageOwner.noforwards);
+     }
+ 
+     public boolean canEditMedia() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index cb1320b..6fbcf4f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -15714,6 +15714,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         } else {
+             currentTimeString = timeString;
+         }
++        currentTimeString = org.vibe.telegram.VibeHooks.decorateTimestamp(messageObject, currentTimeString);
+         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
+             timeWidth -= AndroidUtilities.dp(8);
+@@ -19388,6 +19389,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+     }
+ 
+     public void drawReactionsLayout(Canvas canvas, float alpha) {
++        if (org.vibe.telegram.VibeHooks.shouldDisableReactionsAndAnimEmoji()) {
++            return;
++        }
+         if (isRoundVideo) {
+             reactionsLayoutInBubble.drawServiceShaderBackground = 1f - getVideoTranscriptionProgress();
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index bddaa4d..7974e3a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -1042,6 +1042,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+     private final static int OPTION_ABOUT_REVENUE_SHARING_ADS = 33;
+     private final static int OPTION_REPORT_AD = 34;
+     private final static int OPTION_REMOVE_ADS = 35;
++    private final static int OPTION_VIBE_EDIT_HISTORY = 190;
+     private final static int OPTION_SEND_NOW = 100;
+     private final static int OPTION_EDIT_SCHEDULE_TIME = 102;
+     private final static int OPTION_SPEED_PROMO = 103;
+@@ -1398,6 +1399,9 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+     private final static int chat_menu_options = -2;
+     private final static int chat_menu_edit_text_options = -3;
+     private final static int clear_history = 15;
++    private final static int vibe_local_pin = 191;
++    private final static int vibe_hide_chat = 192;
++    private final static int vibe_lock_chat = 193;
+     private final static int delete_chat = 16;
+     private final static int share_contact = 17;
+     private final static int mute = 18;
+@@ -1673,6 +1677,34 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+             if (primaryMessage.isSecretMedia() || primaryMessage.isExpiredStory() || primaryMessage.type == MessageObject.TYPE_JOINED_CHANNEL) {
+                 return;
+             }
++            org.vibe.telegram.VibeConfig.ensureLoaded();
++            int vibeDoubleTap = org.vibe.telegram.VibeConfig.doubleTapAction;
++            if (vibeDoubleTap == org.vibe.telegram.VibeConfig.DOUBLE_TAP_NONE) {
++                return;
++            } else if (vibeDoubleTap == org.vibe.telegram.VibeConfig.DOUBLE_TAP_REPLY) {
++                showFieldPanelForReply(primaryMessage);
++                return;
++            } else if (vibeDoubleTap == org.vibe.telegram.VibeConfig.DOUBLE_TAP_COPY) {
++                CharSequence txt = primaryMessage.caption != null ? primaryMessage.caption : primaryMessage.messageText;
++                if (!TextUtils.isEmpty(txt)) {
++                    AndroidUtilities.addToClipboard(txt);
++                    BulletinFactory.of(ChatActivity.this).createCopyBulletin(LocaleController.getString("TextCopied", R.string.TextCopied)).show();
++                }
++                return;
++            } else if (vibeDoubleTap == org.vibe.telegram.VibeConfig.DOUBLE_TAP_FORWARD) {
++                selectedObject = primaryMessage;
++                processSelectedOption(OPTION_FORWARD);
++                return;
++            } else if (vibeDoubleTap == org.vibe.telegram.VibeConfig.DOUBLE_TAP_SAVE) {
++                ArrayList<MessageObject> fwd = new ArrayList<>();
++                fwd.add(primaryMessage);
++                getSendMessagesHelper().sendMessage(fwd, getUserConfig().getClientUserId(), false, false, true, 0);
++                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.saved_messages, "Saved to Saved Messages").show();
++                return;
++            }
++            if (org.vibe.telegram.VibeHooks.shouldDisableReactionsAndAnimEmoji()) {
++                return;
++            }
+             ReactionsEffectOverlay.removeCurrent(false);
+             String reactionString = getMediaDataController().getDoubleTapReaction();
+             if (reactionString.startsWith("animated_")) {
+@@ -3497,6 +3529,30 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, null, false));
+                 } else if (id == search) {
+                     openSearchWithText(isSupportedTags() ? "" : null);
++                } else if (id == vibe_local_pin) {
++                    org.vibe.telegram.AgyConfig.toggleLocalPin(currentAccount, dialog_id);
++                    boolean pinnedNow = org.vibe.telegram.AgyConfig.isLocallyPinned(currentAccount, dialog_id);
++                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
++                    if (getParentActivity() != null) {
++                        android.widget.Toast.makeText(getParentActivity(), pinnedNow ? "Pinned locally (AgyConfig)" : "Removed local pin", android.widget.Toast.LENGTH_SHORT).show();
++                    }
++                } else if (id == vibe_hide_chat) {
++                    boolean nextHide = !org.vibe.telegram.VibeConfig.isDialogHidden(currentAccount, dialog_id);
++                    org.vibe.telegram.VibeConfig.setDialogHidden(currentAccount, dialog_id, nextHide);
++                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
++                    if (getParentActivity() != null) {
++                        android.widget.Toast.makeText(getParentActivity(), nextHide ? "Chat moved to Hidden Vault (long-press header to reveal)" : "Chat restored to main list", android.widget.Toast.LENGTH_SHORT).show();
++                    }
++                } else if (id == vibe_lock_chat) {
++                    boolean nextLock = !org.vibe.telegram.VibeConfig.isDialogLocked(currentAccount, dialog_id);
++                    org.vibe.telegram.VibeConfig.setDialogLocked(currentAccount, dialog_id, nextLock);
++                    if (getParentActivity() != null) {
++                        if (nextLock && !org.vibe.telegram.VibeSecurityManager.hasPinConfigured()) {
++                            org.vibe.telegram.VibeSecurityManager.showSetPinDialog(getParentActivity(), null);
++                        } else {
++                            android.widget.Toast.makeText(getParentActivity(), nextLock ? "Per-chat passcode enabled" : "Per-chat passcode removed", android.widget.Toast.LENGTH_SHORT).show();
++                        }
++                    }
+                 } else if (id == translate) {
+                     getMessagesController().getTranslateController().setHideTranslateDialog(getDialogId(), false, true);
+                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
+@@ -3900,6 +3956,9 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+             }
+             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString("TranslateMessage", R.string.TranslateMessage));
+             updateTranslateItemVisibility();
++            headerItem.lazilyAddSubItem(vibe_local_pin, R.drawable.msg_pin, LocaleController.getString("VibeToggleLocalPin", R.string.VibeToggleLocalPin));
++            headerItem.lazilyAddSubItem(vibe_hide_chat, R.drawable.msg_secret, LocaleController.getString("VibeToggleHidden", R.string.VibeToggleHidden));
++            headerItem.lazilyAddSubItem(vibe_lock_chat, R.drawable.msg_pin_code, LocaleController.getString("VibeToggleLock", R.string.VibeToggleLock));
+             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
+                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString("ReportChat", R.string.ReportChat));
+             }
+@@ -8110,7 +8169,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+         chatScrollHelper.setScrollListener(this::invalidateMessagesVisiblePart);
+         chatScrollHelper.setAnimationCallback(chatScrollHelperCallback);
+ 
+-        flagSecure = new FlagSecureReason(getParentActivity().getWindow(), () -> currentEncryptedChat != null || getMessagesController().isChatNoForwards(currentChat));
++        flagSecure = new FlagSecureReason(getParentActivity().getWindow(), () -> !org.vibe.telegram.VibeHooks.shouldBypassNoForwards() && (currentEncryptedChat != null || getMessagesController().isChatNoForwards(currentChat)));
+ 
+         if (oldMessage != null) {
+             chatActivityEnterView.setFieldText(oldMessage);
+@@ -28489,6 +28548,11 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+                 }
+             }
+ 
++            if (selectedObject != null && org.vibe.telegram.VibeHooks.hasEditHistory(selectedObject)) {
++                items.add(LocaleController.getString("VibeViewEditHistory", R.string.VibeViewEditHistory));
++                options.add(OPTION_VIBE_EDIT_HISTORY);
++                icons.add(R.drawable.msg_edit);
++            }
+             if (options.isEmpty() && optionsView == null) {
+                 return false;
+             }
+@@ -28524,7 +28588,7 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+             if (chatMode == MODE_SAVED) {
+                 showMessageSeen = false;
+             }
+-            final boolean isReactionsAvailableFinal = isReactionsAvailable;
++            final boolean isReactionsAvailableFinal = isReactionsAvailable && !org.vibe.telegram.VibeHooks.shouldDisableReactionsAndAnimEmoji();
+ 
+             int flags = 0;
+             if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo) {
+@@ -30283,6 +30347,10 @@ public class ChatActivity extends BaseFragment implements NotificationCenter.Not
+         }
+         boolean preserveDim = false;
+         switch (option) {
++            case OPTION_VIBE_EDIT_HISTORY: {
++                org.vibe.telegram.ui.VibeEditHistorySheet.show(getParentActivity(), selectedObject);
++                break;
++            }
+             case OPTION_RETRY: {
+                 if (selectedObjectGroup != null) {
+                     boolean success = true;

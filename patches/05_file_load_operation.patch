@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+index 567fec8..2ffb0f7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+@@ -280,11 +280,21 @@ public class FileLoadOperation {
+     }
+ 
+     private void updateParams() {
+-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
++        org.vibe.telegram.VibeConfig.ensureLoaded();
++        if (org.vibe.telegram.VibeConfig.downloadSpeedBoost && !forceSmallChunk) {
++            downloadChunkSize = 1024 * 128;
++            downloadChunkSizeBig = 1024 * 512;
++            downloadChunkSizeAnimation = 1024 * 256;
++            maxDownloadRequests = 16;
++            maxDownloadRequestsBig = 16;
++            maxDownloadRequestsAnimation = 8;
++        } else if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
++            downloadChunkSize = 1024 * 32;
+             downloadChunkSizeBig = 1024 * 512;
+             maxDownloadRequests = 8;
+             maxDownloadRequestsBig = 8;
+         } else {
++            downloadChunkSize = 1024 * 32;
+             downloadChunkSizeBig = 1024 * 128;
+             maxDownloadRequests = 4;
+             maxDownloadRequestsBig = 4;

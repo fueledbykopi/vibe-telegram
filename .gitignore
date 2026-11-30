@@ -1,0 +1,14 @@
+# Build & local workspace artifacts
+upstream/
+dist/
+*.apk
+*.aab
+*.jks
+*.keystore
+API_KEYS
+local.properties
+.gradle/
+build/
+__pycache__/
+*.pyc
+.DS_Store

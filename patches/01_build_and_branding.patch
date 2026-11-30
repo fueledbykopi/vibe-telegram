@@ -1,0 +1,225 @@
+diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
+index a57c009..30d9f06 100644
+--- a/TMessagesProj/build.gradle
++++ b/TMessagesProj/build.gradle
+@@ -49,16 +49,32 @@ dependencies {
+ 
+ def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
+ 
+-//return an api key from a properties file.
++//return an api key from a properties file or environment variables (CI-safe).
+ def getAppId(){
+-    Properties properties = new Properties()
+-    properties.load(new FileInputStream("./API_KEYS"))
+-    return properties.get("APP_ID")
++    def envId = System.getenv("TG_APP_ID")
++    if (envId != null && !envId.trim().isEmpty()) {
++        return envId.trim()
++    }
++    def keyFile = file("../API_KEYS").exists() ? file("../API_KEYS") : file("./API_KEYS")
++    if (keyFile.exists()) {
++        Properties properties = new Properties()
++        properties.load(new FileInputStream(keyFile))
++        return properties.get("APP_ID")
++    }
++    return "4"
+ }
+ def getAppHash(){
+-    Properties properties = new Properties()
+-    properties.load(new FileInputStream("./API_KEYS"))
+-    return "\"" + properties.get("APP_HASH") + "\""
++    def envHash = System.getenv("TG_APP_HASH")
++    if (envHash != null && !envHash.trim().isEmpty()) {
++        return "\"" + envHash.trim() + "\""
++    }
++    def keyFile = file("../API_KEYS").exists() ? file("../API_KEYS") : file("./API_KEYS")
++    if (keyFile.exists()) {
++        Properties properties = new Properties()
++        properties.load(new FileInputStream(keyFile))
++        return "\"" + properties.get("APP_HASH") + "\""
++    }
++    return "\"014b35b6184100b085b0d0572f9b5103\""
+ }
+ 
+ android {
+@@ -94,7 +110,7 @@ android {
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdkVersion 19
++        minSdkVersion 28
+         targetSdkVersion 33
+         versionName "8.9.0"
+ 
+diff --git a/TMessagesProj/config/debug/AndroidManifest.xml b/TMessagesProj/config/debug/AndroidManifest.xml
+index 2e3a23b..a97e6c2 100644
+--- a/TMessagesProj/config/debug/AndroidManifest.xml
++++ b/TMessagesProj/config/debug/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+     <application
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="Telegram FOSS Beta"
++        android:label="Vibe Telegram Beta"
+         android:theme="@style/Theme.TMessages.Start"
+         android:hardwareAccelerated="@bool/useHardwareAcceleration"
+         android:largeHeap="true"
+diff --git a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
+index 7083b85..257ada7 100644
+--- a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
++++ b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
+@@ -18,7 +18,7 @@
+     <application
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="Telegram FOSS Beta"
++        android:label="Vibe Telegram Beta"
+         android:theme="@style/Theme.TMessages.Start"
+         android:hardwareAccelerated="@bool/useHardwareAcceleration"
+         android:largeHeap="true"
+diff --git a/TMessagesProj/config/release/AndroidManifest.xml b/TMessagesProj/config/release/AndroidManifest.xml
+index 1599d82..99fbb71 100644
+--- a/TMessagesProj/config/release/AndroidManifest.xml
++++ b/TMessagesProj/config/release/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+     <application
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="Telegram FOSS"
++        android:label="Vibe Telegram"
+         android:theme="@style/Theme.TMessages.Start"
+         android:hardwareAccelerated="@bool/useHardwareAcceleration"
+         android:largeHeap="true"
+diff --git a/TMessagesProj/config/release/AndroidManifest_SDK23.xml b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
+index b0d17ff..870e251 100644
+--- a/TMessagesProj/config/release/AndroidManifest_SDK23.xml
++++ b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
+@@ -18,7 +18,7 @@
+     <application
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="Telegram FOSS"
++        android:label="Vibe Telegram"
+         android:theme="@style/Theme.TMessages.Start"
+         android:hardwareAccelerated="@bool/useHardwareAcceleration"
+         android:largeHeap="true"
+diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
+index 82dc4d7..26d47d8 100644
+--- a/TMessagesProj/proguard-rules.pro
++++ b/TMessagesProj/proguard-rules.pro
+@@ -107,4 +107,8 @@
+ # https://github.com/osmdroid/osmdroid/issues/633
+ -dontwarn org.osmdroid.tileprovider.modules.NetworkAvailabliltyCheck
+ # Osmdroid
+--dontwarn org.osmdroid.**
+\ No newline at end of file
++-dontwarn org.osmdroid.**
++
++# Vibe Telegram modular packages
++-keep class org.vibe.telegram.** { *; }
++-dontwarn org.vibe.telegram.**
+\ No newline at end of file
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+index 00c846b..72a389a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+@@ -242,6 +242,7 @@ public class ApplicationLoader extends Application {
+         }
+ 
+         super.onCreate();
++        org.vibe.telegram.VibeConfig.ensureLoaded();
+ 
+         if (BuildVars.LOGS_ENABLED) {
+             FileLog.d("app start time = " + (startTime = SystemClock.elapsedRealtime()));
+diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
+index 14c630b..06ab70a 100644
+--- a/TMessagesProj/src/main/res/values/strings.xml
++++ b/TMessagesProj/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">Vibe Telegram</string>
++    <string name="AppNameBeta">Vibe Telegram Beta</string>
+     <string name="LanguageName">English</string>
+     <string name="English">English</string>
+     <string name="LanguageNameInEnglish">English</string>
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+index 61c07c5..e7116d8 100644
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -44,6 +44,18 @@ android {
+         coreLibraryDesugaringEnabled true
+     }
+ 
++    signingConfigs {
++        release {
++            def ksPath = System.getenv("VIBE_KEYSTORE_PATH")
++            if (ksPath != null && file(ksPath).exists()) {
++                storeFile file(ksPath)
++                storePassword System.getenv("VIBE_KEYSTORE_PASSWORD") ?: "vibetelegram"
++                keyAlias System.getenv("VIBE_KEY_ALIAS") ?: "vibe"
++                keyPassword System.getenv("VIBE_KEY_PASSWORD") ?: "vibetelegram"
++            }
++        }
++    }
++
+     buildTypes {
+         debug {
+             debuggable true
+@@ -74,6 +86,10 @@ android {
+             multiDexEnabled true
+             proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro'
+             ndk.debugSymbolLevel = 'FULL'
++            def ksPath = System.getenv("VIBE_KEYSTORE_PATH")
++            if (ksPath != null && file(ksPath).exists()) {
++                signingConfig signingConfigs.release
++            }
+         }
+     }
+ 
+@@ -115,6 +131,21 @@ android {
+                 abiVersionCode = 2
+             }
+         }
++        arm64 {
++            ndk {
++                abiFilters "arm64-v8a"
++            }
++            sourceSets.debug {
++                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
++            }
++            sourceSets.release {
++                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
++            }
++            minSdkVersion 28
++            ext {
++                abiVersionCode = 5
++            }
++        }
+         afat {
+             ndk {
+                 abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+@@ -151,7 +182,7 @@ android {
+     }
+ 
+     defaultConfig {
+-        minSdkVersion 19
++        minSdkVersion 28
+         targetSdkVersion 33
+         versionName APP_VERSION_NAME
+         ndkVersion "21.4.7075529"
+diff --git a/gradle.properties b/gradle.properties
+index 1ba9ee5..86395da 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -15,7 +15,7 @@
+ #Sat Mar 12 05:53:50 MSK 2016
+ APP_VERSION_CODE=4927
+ APP_VERSION_NAME=10.14.3
+-APP_PACKAGE=org.telegram.messenger
++APP_PACKAGE=com.vibe.telegram
+ org.gradle.jvmargs=-Xmx4096M -XX:MaxPermSize=4096m
+ org.gradle.daemon=true
+ org.gradle.parallel=true

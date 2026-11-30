@@ -1,0 +1,47 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
+index b6f521b..093f1a1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
+@@ -28,8 +28,8 @@ import java.util.List;
+ public class UserConfig extends BaseController {
+ 
+     public static int selectedAccount;
+-    public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
+-    public final static int MAX_ACCOUNT_COUNT = 4;
++    public final static int MAX_ACCOUNT_DEFAULT_COUNT = 16;
++    public final static int MAX_ACCOUNT_COUNT = 16;
+ 
+     private final Object sync = new Object();
+     private volatile boolean configLoaded;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index ef94e3f..7e3e95f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -556,8 +556,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                         }
+                     }
+                 }
+-                if (!UserConfig.hasPremiumOnAccounts()) {
+-                    freeAccounts -= (UserConfig.MAX_ACCOUNT_COUNT - UserConfig.MAX_ACCOUNT_DEFAULT_COUNT);
++                int vibeAllowed = org.vibe.telegram.VibeHooks.getAllowedAccountCount();
++                if (!UserConfig.hasPremiumOnAccounts() && UserConfig.getActivatedAccountsCount() >= vibeAllowed) {
++                    freeAccounts = 0;
+                 }
+                 if (freeAccounts > 0 && availableAccount != null) {
+                     presentFragment(new LoginActivity(availableAccount));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
+index d405751..71ea40a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
+@@ -130,8 +130,9 @@ public class LogoutActivity extends BaseFragment {
+                         }
+                     }
+                 }
+-                if (!UserConfig.hasPremiumOnAccounts()) {
+-                    freeAccounts -= (UserConfig.MAX_ACCOUNT_COUNT - UserConfig.MAX_ACCOUNT_DEFAULT_COUNT);
++                int vibeAllowed = org.vibe.telegram.VibeHooks.getAllowedAccountCount();
++                if (!UserConfig.hasPremiumOnAccounts() && UserConfig.getActivatedAccountsCount() >= vibeAllowed) {
++                    freeAccounts = 0;
+                 }
+                 if (freeAccounts > 0 && availableAccount != null) {
+                     presentFragment(new LoginActivity(availableAccount));

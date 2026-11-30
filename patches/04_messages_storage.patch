@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+index 73590c2..a6fdad9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -13084,6 +13084,9 @@ public class MessagesStorage extends BaseController {
+     }
+ 
+     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
++        if (mode == 0 && org.vibe.telegram.VibeHooks.shouldSkipLocalDeletion(currentAccount, dialogId, messages)) {
++            return new ArrayList<>();
++        }
+         SQLiteCursor cursor = null;
+         SQLitePreparedStatement state = null;
+         try {

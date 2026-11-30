@@ -1,0 +1,100 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index d2b0800..0bfa227 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -5715,6 +5715,9 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public boolean isChatNoForwards(TLRPC.Chat chat) {
++        if (org.vibe.telegram.VibeHooks.shouldBypassNoForwards()) {
++            return false;
++        }
+         if (chat == null) {
+             return false;
+         }
+@@ -9002,7 +9005,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         checkReadTasks();
+ 
+         if (getUserConfig().isClientActivated()) {
+-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
++            if (!org.vibe.telegram.VibeHooks.shouldSuppressOnlineStatus() && !ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
+                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
+                         statusSettingState = 1;
+@@ -9866,6 +9869,9 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (threads.get(threadMsgId) != null) {
+             return false;
+         }
++        if (org.vibe.telegram.VibeHooks.shouldSuppressTyping()) {
++            return false;
++        }
+         if (!DialogObject.isEncryptedDialog(dialogId)) {
+             TLRPC.TL_messages_setTyping req = new TLRPC.TL_messages_setTyping();
+             if (threadMsgId != 0) {
+@@ -12879,6 +12885,9 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     private void completeReadTask(ReadTask task) {
++        if (org.vibe.telegram.VibeHooks.shouldSuppressReadReceipt()) {
++            return;
++        }
+         if (task.replyId != 0) {
+             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
+             req.msg_id = (int) task.replyId;
+@@ -16704,6 +16713,9 @@ public class MessagesController extends BaseController implements NotificationCe
+                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
+             } else if (baseUpdate instanceof TLRPC.TL_updateDeleteMessages) {
+                 TLRPC.TL_updateDeleteMessages update = (TLRPC.TL_updateDeleteMessages) baseUpdate;
++                if (org.vibe.telegram.VibeHooks.onIncomingDeleteMessages(currentAccount, 0L, update.messages)) {
++                    continue;
++                }
+                 if (deletedMessages == null) {
+                     deletedMessages = new LongSparseArray<>();
+                 }
+@@ -17203,6 +17215,9 @@ public class MessagesController extends BaseController implements NotificationCe
+                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
+             } else if (baseUpdate instanceof TLRPC.TL_updateDeleteChannelMessages) {
+                 TLRPC.TL_updateDeleteChannelMessages update = (TLRPC.TL_updateDeleteChannelMessages) baseUpdate;
++                if (org.vibe.telegram.VibeHooks.onIncomingDeleteMessages(currentAccount, -update.channel_id, update.messages)) {
++                    continue;
++                }
+                 if (BuildVars.LOGS_ENABLED) {
+                     FileLog.d(baseUpdate + " channelId = " + update.channel_id);
+                 }
+@@ -17323,6 +17338,7 @@ public class MessagesController extends BaseController implements NotificationCe
+                 }
+ 
+                 MessageObject.getDialogId(message);
++                org.vibe.telegram.VibeHooks.archiveEditedMessage(currentAccount, message, this);
+ 
+                 ConcurrentHashMap<Long, Integer> read_max = message.out ? dialogs_read_outbox_max : dialogs_read_inbox_max;
+                 Integer value = read_max.get(message.dialog_id);
+@@ -19032,6 +19048,9 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
++        if (org.vibe.telegram.VibeHooks.shouldBlockSponsoredMessages()) {
++            return null;
++        }
+         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
+         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
+             return info;
+@@ -19790,15 +19809,15 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public static String getRestrictionReason(ArrayList<TLRPC.TL_restrictionReason> reasons) {
+-        if (reasons.isEmpty()) {
++        if (reasons == null || reasons.isEmpty() || org.vibe.telegram.VibeHooks.shouldBypassContentRestrictions()) {
+             return null;
+         }
+-        /*for (int a = 0, N = reasons.size(); a < N; a++) {
++        for (int a = 0, N = reasons.size(); a < N; a++) {
+             TLRPC.TL_restrictionReason reason = reasons.get(a);
+             if ("all".equals(reason.platform) || !ApplicationLoader.isStandaloneBuild() && !BuildVars.isBetaApp() && "android".equals(reason.platform)) {
+                 return reason.text;
+             }
+-        }*/
++        }
+         return null;
+     }
+ 
