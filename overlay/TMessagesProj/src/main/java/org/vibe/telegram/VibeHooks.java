@@ -135,7 +135,7 @@ public final class VibeHooks {
         }
         if (TextUtils.isEmpty(previousText)) {
             // Fallback: check local DB or record the edited snapshot itself so history is never empty
-            TLRPC.Message oldMsg = controller.getMessagesStorage().getMessage(dialogId, msgId);
+            TLRPC.Message oldMsg = MessagesStorage.getInstance(account).getMessage(dialogId, msgId);
             if (oldMsg != null && !TextUtils.isEmpty(oldMsg.message)) {
                 previousText = oldMsg.message;
             }

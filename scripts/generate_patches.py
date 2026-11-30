@@ -600,17 +600,28 @@ def build_07_dialogs_activity():
         }
         if (!checkCanWrite(dialogId)) {""",
     )
-    # 4. Completely hide Stories bar when disabled
+    # 4. Completely hide Stories bar when disabled (keep newVisibility effectively final)
     replace_once(
         f,
-        """        boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
-        dialogStoriesCellVisible = onlySelfStories || newVisibility;""",
-        """        if (org.vibe.telegram.VibeHooks.shouldHideStories()) {
-            onlySelfStories = false;
+        """        boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
+        boolean newVisibility;
+        if (isArchive()) {
+            newVisibility = !getStoriesController().getHiddenList().isEmpty();
+        } else {
+            newVisibility = !onlySelfStories && getStoriesController().hasStories();
+            onlySelfStories = getStoriesController().hasOnlySelfStories();
+        }""",
+        """        boolean vibeHideStories = org.vibe.telegram.VibeHooks.shouldHideStories();
+        boolean onlySelfStories = !vibeHideStories && !isArchive() && getStoriesController().hasOnlySelfStories();
+        boolean newVisibility;
+        if (vibeHideStories) {
             newVisibility = false;
-        }
-        boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
-        dialogStoriesCellVisible = onlySelfStories || newVisibility;""",
+        } else if (isArchive()) {
+            newVisibility = !getStoriesController().getHiddenList().isEmpty();
+        } else {
+            newVisibility = !onlySelfStories && getStoriesController().hasStories();
+            onlySelfStories = getStoriesController().hasOnlySelfStories();
+        }""",
     )
     emit_patch("07_dialogs_activity.patch", [f])
 

@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index e564262..673446b 100644
+index e564262..8576f8d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 @@ -3281,6 +3281,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
@@ -40,14 +40,18 @@ index e564262..673446b 100644
          if (!checkCanWrite(dialogId)) {
              return;
          }
-@@ -12461,6 +12476,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
- 
-         hasOnlySlefStories = onlySelfStories;
- 
-+        if (org.vibe.telegram.VibeHooks.shouldHideStories()) {
-+            onlySelfStories = false;
+@@ -12450,9 +12465,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         if (StoryRecorder.isVisible() || (getLastStoryViewer() != null && getLastStoryViewer().isFullyVisible())) {
+             animated = false;
+         }
+-        boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
++        boolean vibeHideStories = org.vibe.telegram.VibeHooks.shouldHideStories();
++        boolean onlySelfStories = !vibeHideStories && !isArchive() && getStoriesController().hasOnlySelfStories();
+         boolean newVisibility;
+-        if (isArchive()) {
++        if (vibeHideStories) {
 +            newVisibility = false;
-+        }
-         boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
-         dialogStoriesCellVisible = onlySelfStories || newVisibility;
- 
++        } else if (isArchive()) {
+             newVisibility = !getStoriesController().getHiddenList().isEmpty();
+         } else {
+             newVisibility = !onlySelfStories && getStoriesController().hasStories();
