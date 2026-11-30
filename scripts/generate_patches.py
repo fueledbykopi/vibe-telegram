@@ -125,7 +125,14 @@ def getAppHash(){
     replace_once(
         "TMessagesProj/build.gradle",
         "        minSdkVersion 19\n        targetSdkVersion 33",
-        "        minSdkVersion 28\n        targetSdkVersion 33",
+        """        minSdkVersion 28
+        targetSdkVersion 33
+        ndk {
+            def abiFilterProp = project.findProperty("vibeAbiFilter")
+            if (abiFilterProp != null && !abiFilterProp.toString().trim().isEmpty()) {
+                abiFilters abiFilterProp.toString().split(",")
+            }
+        }""",
     )
 
     # TMessagesProj_App/build.gradle: add signingConfigs + arm64 flavor + Android 9 minSdkVersion
