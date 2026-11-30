@@ -67,7 +67,7 @@ index 2e3a23b..a97e6c2 100644
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
 -        android:label="Telegram FOSS Beta"
-+        android:label="Vibe Telegram Beta"
++        android:label="Vibe Tele Beta"
          android:theme="@style/Theme.TMessages.Start"
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
@@ -80,7 +80,7 @@ index 7083b85..257ada7 100644
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
 -        android:label="Telegram FOSS Beta"
-+        android:label="Vibe Telegram Beta"
++        android:label="Vibe Tele Beta"
          android:theme="@style/Theme.TMessages.Start"
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
@@ -93,7 +93,7 @@ index 1599d82..99fbb71 100644
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
 -        android:label="Telegram FOSS"
-+        android:label="Vibe Telegram"
++        android:label="Vibe Tele"
          android:theme="@style/Theme.TMessages.Start"
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
@@ -106,7 +106,7 @@ index b0d17ff..870e251 100644
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
 -        android:label="Telegram FOSS"
-+        android:label="Vibe Telegram"
++        android:label="Vibe Tele"
          android:theme="@style/Theme.TMessages.Start"
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
@@ -156,8 +156,8 @@ index 14c630b..06ab70a 100644
  <resources>
 -    <string name="AppName">Telegram</string>
 -    <string name="AppNameBeta">Telegram Beta</string>
-+    <string name="AppName">Vibe Telegram</string>
-+    <string name="AppNameBeta">Vibe Telegram Beta</string>
++    <string name="AppName">Vibe Tele</string>
++    <string name="AppNameBeta">Vibe Tele Beta</string>
      <string name="LanguageName">English</string>
      <string name="English">English</string>
      <string name="LanguageNameInEnglish">English</string>

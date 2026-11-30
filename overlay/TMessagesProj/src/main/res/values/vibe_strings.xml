@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="VibeSettings">Vibe Settings</string>
-    <string name="VibeAppName">Vibe Telegram</string>
+    <string name="VibeAppName">Vibe Tele</string>
     <string name="VibeViewEditHistory">View Edit History</string>
     <string name="VibeToggleHidden">Hide / Unhide Chat</string>
     <string name="VibeToggleLock">Lock / Unlock Chat</string>

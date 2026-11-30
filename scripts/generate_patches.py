@@ -58,20 +58,20 @@ def build_01_build_and_branding():
     replace_once(
         "TMessagesProj/src/main/res/values/strings.xml",
         '    <string name="AppName">Telegram</string>\n    <string name="AppNameBeta">Telegram Beta</string>',
-        '    <string name="AppName">Vibe Telegram</string>\n    <string name="AppNameBeta">Vibe Telegram Beta</string>',
+        '    <string name="AppName">Vibe Tele</string>\n    <string name="AppNameBeta">Vibe Tele Beta</string>',
     )
 
     for mf in [
         "TMessagesProj/config/release/AndroidManifest.xml",
         "TMessagesProj/config/release/AndroidManifest_SDK23.xml",
     ]:
-        replace_once(mf, 'android:label="Telegram FOSS"', 'android:label="Vibe Telegram"')
+        replace_once(mf, 'android:label="Telegram FOSS"', 'android:label="Vibe Tele"')
 
     for mf in [
         "TMessagesProj/config/debug/AndroidManifest.xml",
         "TMessagesProj/config/debug/AndroidManifest_SDK23.xml",
     ]:
-        replace_once(mf, 'android:label="Telegram FOSS Beta"', 'android:label="Vibe Telegram Beta"')
+        replace_once(mf, 'android:label="Telegram FOSS Beta"', 'android:label="Vibe Tele Beta"')
 
     replace_once(
         "TMessagesProj/proguard-rules.pro",

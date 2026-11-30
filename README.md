@@ -1,4 +1,4 @@
-# Vibe Telegram
+# Vibe Tele
 
 A clean, fast, modular open-source Telegram fork built on **Telegram-FOSS (`v10.14.3` / DrKLO/Telegram)** for **Android 9 – latest** (`minSdkVersion 28`), featuring a distinct signature default appearance, zero proprietary Google Play Services bloat, 5 curated custom themes, external AI voice & translation tools, privacy/anti-delete safeguards, and an automated GitHub Actions Release APK build pipeline.
 
@@ -6,7 +6,7 @@ A clean, fast, modular open-source Telegram fork built on **Telegram-FOSS (`v10.
 
 ## Distinct Default Look & 5 Custom Themes
 
-Out of the box, Vibe Telegram ships with a clean, distinct **Vibe Signature** visual identity (deep obsidian-slate surfaces, electric indigo `#6C7CFF` & aqua `#00D4AA` accents, 15dp chat bubbles, and a custom adaptive vector icon) — plus **5 one-tap custom themes** in **Vibe Settings → Vibe Custom Themes**:
+Out of the box, Vibe Tele ships with a clean, distinct **Vibe Signature** visual identity (deep obsidian-slate surfaces, electric indigo `#6C7CFF` & aqua `#00D4AA` accents, 15dp chat bubbles, and a custom adaptive vector icon) — plus **5 one-tap custom themes** in **Vibe Settings → Vibe Custom Themes**:
 
 | Theme Preset | Palette & Aesthetic |
 | :--- | :--- |
@@ -30,7 +30,7 @@ Open **Settings → Vibe Settings** (or directly from the Navigation Drawer). Ev
 - **Edit History Logger**: Intercepts `TL_updateEditMessage` / `TL_updateEditChannelMessage` to archive previous message versions into a local SQLite table and adds **View Edit History** to the message context menu.
 - **Invisible / Ghost Mode**: Master switch + granular toggles to suppress outgoing `TL_account_updateStatus(online)`, `TL_messages_readHistory` / `TL_channels_readHistory`, and `TL_messages_setTyping`.
 - **Disable Stories & Hide Phone Number**: Completely hides the Stories bar in `DialogsActivity` and masks phone numbers (`+•• ••• ••••`) in the Navigation Drawer and Profile screens.
-- **Hidden Chats Vault & Per-Chat Passcode**: Hide or lock any chat from the chat's 3-dot menu. Reveal hidden chats via secret gesture (**long-press the "Vibe Telegram" ActionBar title** in the main chat list), protected by a salted SHA-256 PIN or AndroidX `BiometricPrompt`.
+- **Hidden Chats Vault & Per-Chat Passcode**: Hide or lock any chat from the chat's 3-dot menu. Reveal hidden chats via secret gesture (**long-press the "Vibe Tele" ActionBar title** in the main chat list), protected by a salted SHA-256 PIN or AndroidX `BiometricPrompt`.
 - **Bypass Content Restrictions (Nicegram Style)**: Toggleable client-side bypass for `restriction_reason` flags where permitted by the API.
 
 ### 2. Media, Performance & Restrictions
@@ -91,9 +91,9 @@ vibe-telegram/
 ## Building the Release APK
 
 ### Option 1: GitHub Actions (Recommended)
-1. Push to `main` or trigger **Actions → Build Vibe Telegram Release APK → Run workflow**.
+1. Push to `main` or trigger **Actions → Build Vibe Tele Release APK → Run workflow**.
 2. Choose `arm64` *(recommended, fast build for Android 9+ 64-bit devices)* or `afat` *(universal multi-ABI APK)*.
-3. Download the signed `vibe-telegram-arm64-release.apk` from the workflow **Artifacts** section.
+3. Download the signed `vibe-tele-arm64-release.apk` from the workflow **Artifacts** section.
 
 Optional GitHub Repository Secrets:
 - `TG_APP_ID` / `TG_APP_HASH`: Your personal Telegram API credentials from https://my.telegram.org

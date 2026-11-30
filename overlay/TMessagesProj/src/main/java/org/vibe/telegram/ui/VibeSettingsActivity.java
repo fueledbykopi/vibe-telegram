@@ -201,7 +201,7 @@ public class VibeSettingsActivity extends BaseFragment {
         rows.add(new RowItem(TYPE_CHECK, ROW_DISABLE_REACTIONS_ANIM, "Disable Reactions & Animated Emoji", "Smooth 60/120Hz scrolling on lightweight devices"));
         rows.add(new RowItem(TYPE_SETTING, ROW_CLEAR_ARCHIVE, "Clear Local Deleted/Edit Archive", "Free SQLite storage"));
         rows.add(new RowItem(TYPE_SETTING, ROW_RESET_ALL, "Reset All Vibe Mods", "Restore Stock"));
-        rows.add(new RowItem(TYPE_INFO, 0, "Vibe Telegram — Clean, modular open-source Telegram fork. Reset All Vibe Mods immediately reverts every tweak back to stock defaults.", null));
+        rows.add(new RowItem(TYPE_INFO, 0, "Vibe Tele — Clean, modular open-source Telegram fork. Reset All Vibe Mods immediately reverts every tweak back to stock defaults.", null));
     }
 
     @Override

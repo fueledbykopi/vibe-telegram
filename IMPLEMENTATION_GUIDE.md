@@ -1,8 +1,8 @@
-# Vibe Telegram — Modular Patch Architecture & Implementation Guide
+# Vibe Tele — Modular Patch Architecture & Implementation Guide
 
 ## 1. Architectural Philosophy
 
-Rather than scattering hundreds of lines of custom logic across upstream Telegram files (which causes painful merge conflicts on every upstream bump), **Vibe Telegram** uses a **strict 2-layer modular overlay + surgical patch architecture**:
+Rather than scattering hundreds of lines of custom logic across upstream Telegram files (which causes painful merge conflicts on every upstream bump), **Vibe Tele** uses a **strict 2-layer modular overlay + surgical patch architecture**:
 
 1. **Isolated Overlay Layer (`overlay/TMessagesProj/src/main/java/org/vibe/telegram/`)**
    - Contains **100% of business logic, SQLite storage, HTTP AI clients, biometric security, live theme palettes, and Settings UI**.
@@ -35,11 +35,11 @@ Rather than scattering hundreds of lines of custom logic across upstream Telegra
 ## 3. Upstream Integration Points (Exact Patch Map)
 
 > **Note on Telegram's Settings screen (`SettingsActivity` vs `ProfileActivity`):**
-> In modern Telegram Android (`v6+` through `v10.14.3`), the legacy `SettingsActivity.java` was merged into `ProfileActivity.java` (rendered when `myProfile == true`). Vibe Telegram injects the dedicated **Vibe Settings** row at the top of the Settings section inside `ProfileActivity.java` **and** adds a direct quick-launch item in the Navigation Drawer (`DrawerLayoutAdapter.java` / `LaunchActivity.java`).
+> In modern Telegram Android (`v6+` through `v10.14.3`), the legacy `SettingsActivity.java` was merged into `ProfileActivity.java` (rendered when `myProfile == true`). Vibe Tele injects the dedicated **Vibe Settings** row at the top of the Settings section inside `ProfileActivity.java` **and** adds a direct quick-launch item in the Navigation Drawer (`DrawerLayoutAdapter.java` / `LaunchActivity.java`).
 
 ### Patch 01 — Build, Branding & Initialization (`patches/01_build_and_branding.patch`)
 - `gradle.properties`: Sets `APP_PACKAGE=com.vibe.telegram`.
-- `TMessagesProj/src/main/res/values/strings.xml` & `AndroidManifest*.xml`: Sets app label to `Vibe Telegram` and installs the distinct Vibe adaptive vector icon (`vibe_icon_bg.xml` + `vibe_icon_fg.xml`).
+- `TMessagesProj/src/main/res/values/strings.xml` & `AndroidManifest*.xml`: Sets app label to `Vibe Tele` and installs the distinct Vibe adaptive vector icon (`vibe_icon_bg.xml` + `vibe_icon_fg.xml`).
 - `TMessagesProj/build.gradle` & `TMessagesProj_App/build.gradle`: Sets `minSdkVersion 28` (Android 9–latest), adds fast `arm64` flavor, CI-safe `API_KEYS` env fallback, and release `signingConfigs`.
 - `ApplicationLoader.java#onCreate()`: Calls `VibeConfig.ensureLoaded()` at cold boot so Vibe Signature theme & settings apply immediately on frame 1.
 
@@ -105,7 +105,7 @@ To regenerate or verify all 10 patches against a fresh `Telegram-FOSS` checkout:
 ```bash
 python3 scripts/generate_patches.py /path/to/Telegram-FOSS
 ```
-To apply Vibe Telegram onto a clean `Telegram-FOSS` checkout:
+To apply Vibe Tele onto a clean `Telegram-FOSS` checkout:
 ```bash
 python3 scripts/apply_vibe_patches.py /path/to/Telegram-FOSS
 ```

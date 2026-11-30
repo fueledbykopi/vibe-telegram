@@ -1,4 +1,4 @@
-name: Build Vibe Telegram Release APK
+name: Build Vibe Tele Release APK
 
 on:
   push:
@@ -146,7 +146,7 @@ jobs:
               -alias "${VIBE_KEY_ALIAS:-vibe}" \
               -keypass "${VIBE_KEY_PASSWORD:-vibetelegram}" \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Vibe Telegram, OU=Android, O=Vibe, L=Internet, C=US"
+              -dname "CN=Vibe Tele, OU=Android, O=Vibe, L=Internet, C=US"
           fi
           echo "VIBE_KEYSTORE_PATH=${KS_PATH}" >> "$GITHUB_ENV"
           echo "VIBE_KEYSTORE_PASSWORD=${VIBE_KEYSTORE_PASSWORD:-vibetelegram}" >> "$GITHUB_ENV"
@@ -163,7 +163,7 @@ jobs:
           restore-keys: |
             vibe-gradle-${{ env.UPSTREAM_TAG }}-
 
-      - name: Build Vibe Telegram Release APK
+      - name: Build Vibe Tele Release APK
         working-directory: upstream
         run: |
           chmod +x gradlew
@@ -181,13 +181,13 @@ jobs:
             echo "ERROR: No APK found in build outputs!"
             exit 1
           fi
-          OUT_APK="dist/vibe-telegram-${{ steps.target.outputs.flavor }}-release.apk"
+          OUT_APK="dist/vibe-tele-${{ steps.target.outputs.flavor }}-release.apk"
           cp "$APK_PATH" "$OUT_APK"
           ls -lh "$OUT_APK"
 
-      - name: Upload Vibe Telegram Release APK Artifact
+      - name: Upload Vibe Tele Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: vibe-telegram-${{ steps.target.outputs.flavor }}-release-apk
+          name: vibe-tele-${{ steps.target.outputs.flavor }}-release-apk
           path: dist/*.apk
           retention-days: 30
