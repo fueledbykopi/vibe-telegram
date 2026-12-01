@@ -8,12 +8,11 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.SharedConfig;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * VibeConfig - Centralized, thread-safe SharedPreferences configuration store for Vibe Telegram.
+ * VibeConfig - Centralized, thread-safe SharedPreferences configuration store for Vibe Tele.
  *
  * All mod features are toggleable at runtime and can be cleanly restored to defaults via
  * {@link #resetAllMods()}.
@@ -49,6 +48,8 @@ public final class VibeConfig {
 
     // Theme preset IDs
     public static final String THEME_STOCK = "stock";
+    public static final String THEME_WHATSAPP_IOS_DARK = "whatsapp_ios_dark";
+    public static final String THEME_WHATSAPP_IOS_LIGHT = "whatsapp_ios_light";
     public static final String THEME_VIBE_DEFAULT = "vibe_default";
     public static final String THEME_GTA6 = "gta6";
     public static final String THEME_CYBERPUNK = "cyberpunk";
@@ -56,7 +57,7 @@ public final class VibeConfig {
     public static final String THEME_SCIFI = "scifi";
     public static final String THEME_BATMAN = "batman";
 
-    // Account limit constant (bypasses stock 3-account limit)
+    // Account limit constant (bypasses stock 3-account limit; synced with native tgnet Defines.h)
     public static final int MAX_VIBE_ACCOUNTS = 16;
 
     // ---------------- Privacy & Anti-Delete ----------------
@@ -98,12 +99,14 @@ public final class VibeConfig {
     public static volatile boolean showIdAndDcInfo = true;
     public static volatile boolean unlimitedAccounts = true;
 
-    // ---------------- UI/UX & Themes ----------------
+    // ---------------- UI/UX, WhatsApp iOS Style & Themes ----------------
+    public static volatile boolean whatsappIosUi = true;
+    public static volatile boolean autoMatchThemeIcon = false;
     public static volatile boolean unlockCustomThemes = true;
-    public static volatile String activeThemePreset = THEME_VIBE_DEFAULT;
+    public static volatile String activeThemePreset = THEME_WHATSAPP_IOS_DARK;
     public static volatile int customFontStyle = FONT_SYSTEM_DEFAULT;
-    public static volatile int customBubbleRadius = 15;
-    public static volatile int customBlurAlpha = 85; // 0-100%
+    public static volatile int customBubbleRadius = 18;
+    public static volatile int customBlurAlpha = 90; // 55-100%
     public static volatile int customAccentColor = 0; // 0 = use theme accent
 
     // ---------------- Runtime Session State (not persisted) ----------------
@@ -176,11 +179,13 @@ public final class VibeConfig {
                 unlimitedAccounts = prefs.getBoolean("unlimitedAccounts", true);
 
                 // UI/UX & Themes
+                whatsappIosUi = prefs.getBoolean("whatsappIosUi", true);
+                autoMatchThemeIcon = prefs.getBoolean("autoMatchThemeIcon", false);
                 unlockCustomThemes = prefs.getBoolean("unlockCustomThemes", true);
-                activeThemePreset = prefs.getString("activeThemePreset", THEME_VIBE_DEFAULT);
+                activeThemePreset = prefs.getString("activeThemePreset", THEME_WHATSAPP_IOS_DARK);
                 customFontStyle = prefs.getInt("customFontStyle", FONT_SYSTEM_DEFAULT);
-                customBubbleRadius = prefs.getInt("customBubbleRadius", 15);
-                customBlurAlpha = prefs.getInt("customBlurAlpha", 85);
+                customBubbleRadius = prefs.getInt("customBubbleRadius", 18);
+                customBlurAlpha = prefs.getInt("customBlurAlpha", 90);
                 customAccentColor = prefs.getInt("customAccentColor", 0);
 
                 VibeThemeManager.markDirty();
@@ -235,9 +240,11 @@ public final class VibeConfig {
             case "confirmBeforeCall": confirmBeforeCall = value; break;
             case "showIdAndDcInfo": showIdAndDcInfo = value; break;
             case "unlimitedAccounts": unlimitedAccounts = value; break;
+            case "whatsappIosUi": whatsappIosUi = value; break;
+            case "autoMatchThemeIcon": autoMatchThemeIcon = value; break;
             case "unlockCustomThemes":
                 unlockCustomThemes = value;
-                VibeThemeManager.rebuildCache();
+                VibeThemeManager.markDirty();
                 break;
             default: break;
         }
@@ -259,12 +266,12 @@ public final class VibeConfig {
                 SharedConfig.bubbleRadius = customBubbleRadius;
                 break;
             case "customBlurAlpha":
-                customBlurAlpha = Math.max(0, Math.min(100, value));
-                VibeThemeManager.rebuildCache();
+                customBlurAlpha = Math.max(55, Math.min(100, value));
+                VibeThemeManager.markDirty();
                 break;
             case "customAccentColor":
                 customAccentColor = value;
-                VibeThemeManager.rebuildCache();
+                VibeThemeManager.markDirty();
                 break;
             default: break;
         }
@@ -285,8 +292,8 @@ public final class VibeConfig {
             case "aiTranslateApiKey": aiTranslateApiKey = safe; break;
             case "aiTranslateTargetLang": aiTranslateTargetLang = safe.isEmpty() ? "en" : safe; break;
             case "activeThemePreset":
-                activeThemePreset = safe.isEmpty() ? THEME_VIBE_DEFAULT : safe;
-                VibeThemeManager.rebuildCache();
+                activeThemePreset = safe.isEmpty() ? THEME_WHATSAPP_IOS_DARK : safe;
+                VibeThemeManager.markDirty();
                 break;
             default: break;
         }
@@ -388,10 +395,6 @@ public final class VibeConfig {
 
     // ---------------- Reset All Vibe Mods ----------------
 
-    /**
-     * Undoes every Vibe mod toggle, restores stock Telegram behavior, clears local pins,
-     * hidden/locked chat lists, custom themes, fonts, and AI credentials.
-     */
     public static void resetAllMods() {
         synchronized (LOCK) {
             SharedPreferences prefs = getPrefs();
@@ -399,7 +402,6 @@ public final class VibeConfig {
                 prefs.edit().clear().commit();
             }
 
-            // Disable all mods back to stock Telegram defaults
             antiDeleteMessages = false;
             editHistoryLogger = false;
             ghostMode = false;
@@ -436,6 +438,8 @@ public final class VibeConfig {
             showIdAndDcInfo = false;
             unlimitedAccounts = false;
 
+            whatsappIosUi = false;
+            autoMatchThemeIcon = false;
             unlockCustomThemes = false;
             activeThemePreset = THEME_STOCK;
             customFontStyle = FONT_SYSTEM_DEFAULT;
@@ -468,6 +472,8 @@ public final class VibeConfig {
                         .putInt("doubleTapAction", DOUBLE_TAP_DEFAULT)
                         .putBoolean("showIdAndDcInfo", false)
                         .putBoolean("unlimitedAccounts", false)
+                        .putBoolean("whatsappIosUi", false)
+                        .putBoolean("autoMatchThemeIcon", false)
                         .putBoolean("unlockCustomThemes", false)
                         .putString("activeThemePreset", THEME_STOCK)
                         .putInt("customFontStyle", FONT_SYSTEM_DEFAULT)
@@ -478,7 +484,7 @@ public final class VibeConfig {
             }
 
             VibeSecurityManager.clearSessionUnlocks();
-            VibeThemeManager.rebuildCache();
+            VibeThemeManager.markDirty();
             loaded = true;
         }
     }

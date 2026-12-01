@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Holographic orbital rings -->
+    <path android:fillColor="#00000000" android:strokeColor="#AA38BDF8" android:strokeWidth="2.4" android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF10B981" android:strokeWidth="2" android:pathData="M24,54 A30,14 0 1,1 84,54 A30,14 0 1,1 24,54 Z" />
+    <!-- Quantum cyan V-delta -->
+    <path android:fillColor="#FF38BDF8" android:pathData="M34,37 L45.5,37 L54,61 L62.5,37 L74,37 L58.5,77.5 L49.5,77.5 Z" />
+    <path android:fillColor="#FFE0F7FF" android:pathData="M54,39 L58,47 L54,53 L50,47 Z" />
+</vector>

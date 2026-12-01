@@ -6,4 +6,13 @@
     <string name="VibeToggleHidden">Hide / Unhide Chat</string>
     <string name="VibeToggleLock">Lock / Unlock Chat</string>
     <string name="VibeToggleLocalPin">Local Pin / Unpin</string>
+
+    <!-- Custom theme-matched launcher icon names -->
+    <string name="VibeIconDefault">Vibe Signature</string>
+    <string name="VibeIconIos">WhatsApp iOS</string>
+    <string name="VibeIconGta6">GTA 6</string>
+    <string name="VibeIconCyberpunk">Cyberpunk</string>
+    <string name="VibeIconBarbie">Barbie</string>
+    <string name="VibeIconScifi">Sci-Fi</string>
+    <string name="VibeIconBatman">Batman</string>
 </resources>

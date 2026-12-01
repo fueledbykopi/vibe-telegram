@@ -106,6 +106,8 @@ public class VibeSettingsActivity extends BaseFragment {
     private static final int ROW_AI_TRANSLATE_KEY = 311;
 
     private static final int ROW_THEME_GALLERY = 401;
+    private static final int ROW_WHATSAPP_IOS_UI = 413;
+    private static final int ROW_AUTO_MATCH_ICON = 414;
     private static final int ROW_UNLOCK_THEMES = 402;
     private static final int ROW_FONT_STYLE = 403;
     private static final int ROW_BUBBLE_RADIUS = 404;
@@ -180,15 +182,17 @@ public class VibeSettingsActivity extends BaseFragment {
         rows.add(new RowItem(TYPE_SHADOW, 0, null, null));
 
         // 4. UI/UX & POWER-USER
-        rows.add(new RowItem(TYPE_HEADER, 0, "UI/UX, Themes & Power Tools", null));
-        rows.add(new RowItem(TYPE_SETTING, ROW_THEME_GALLERY, "Vibe Custom Themes (5 Presets)", VibeThemeManager.getActiveThemeDisplayName()));
+        rows.add(new RowItem(TYPE_HEADER, 0, "UI/UX, WhatsApp iOS & Themes", null));
+        rows.add(new RowItem(TYPE_CHECK, ROW_WHATSAPP_IOS_UI, "WhatsApp iOS Style UI", "Clean iOS bottom tab bar, borderless header & rounded style"));
+        rows.add(new RowItem(TYPE_SETTING, ROW_THEME_GALLERY, "Vibe Custom Themes", VibeThemeManager.getActiveThemeDisplayName()));
+        rows.add(new RowItem(TYPE_SETTING, ROW_LAUNCHER_ICON, "Custom App Icon (Theme-Matched)", getActiveIconLabel()));
+        rows.add(new RowItem(TYPE_CHECK, ROW_AUTO_MATCH_ICON, "Auto-Match App Icon with Theme", "Switch launcher icon automatically when changing theme"));
         rows.add(new RowItem(TYPE_CHECK, ROW_UNLOCK_THEMES, "Enable Custom UI Engine", "Apply Vibe themes, fonts, blur & accent overrides"));
         rows.add(new RowItem(TYPE_SETTING, ROW_FONT_STYLE, "Custom System Font", VibeConfig.getFontStyleLabel(VibeConfig.customFontStyle)));
         rows.add(new RowItem(TYPE_SETTING, ROW_BUBBLE_RADIUS, "Chat Bubble Radius", VibeConfig.customBubbleRadius + " dp"));
         rows.add(new RowItem(TYPE_SETTING, ROW_BLUR_ALPHA, "Panel Blur Transparency", VibeConfig.customBlurAlpha + "%"));
         rows.add(new RowItem(TYPE_SETTING, ROW_ACCENT_COLOR, "Custom Accent Color",
                 VibeConfig.customAccentColor == 0 ? "Theme Default" : String.format("#%06X", (0xFFFFFF & VibeConfig.customAccentColor))));
-        rows.add(new RowItem(TYPE_SETTING, ROW_LAUNCHER_ICON, "Custom Launcher Icon", "Unlocked"));
         rows.add(new RowItem(TYPE_SETTING, ROW_DOUBLE_TAP, "Custom Double-Tap Action", VibeConfig.getDoubleTapActionLabel(VibeConfig.doubleTapAction)));
         rows.add(new RowItem(TYPE_CHECK, ROW_CONFIRM_CALL, "Confirm Before Call", "Show confirmation prompt before voice/video calls"));
         rows.add(new RowItem(TYPE_CHECK, ROW_SHOW_ID_DC, "Show Message/User ID & DC Info", "Display numeric IDs and DC1-DC5 in headers"));
@@ -208,6 +212,7 @@ public class VibeSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
+        actionBar.setCastShadows(false);
         actionBar.setTitle("Vibe Settings");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -371,12 +376,21 @@ public class VibeSettingsActivity extends BaseFragment {
                     refreshList();
                 });
                 break;
+            case ROW_WHATSAPP_IOS_UI:
+                toggleBool("whatsappIosUi", !VibeConfig.whatsappIosUi, view);
+                if (parentLayout != null) {
+                    parentLayout.rebuildAllFragmentViews(true, true);
+                }
+                break;
+            case ROW_AUTO_MATCH_ICON:
+                toggleBool("autoMatchThemeIcon", !VibeConfig.autoMatchThemeIcon, view);
+                break;
             case ROW_THEME_GALLERY:
                 presentFragment(new VibeThemePickerActivity());
                 break;
             case ROW_UNLOCK_THEMES:
                 VibeConfig.setBoolean("unlockCustomThemes", !VibeConfig.unlockCustomThemes);
-                VibeThemeManager.notifyThemeChanged();
+                VibeThemeManager.notifyThemeChanged(parentLayout);
                 refreshList();
                 break;
             case ROW_FONT_STYLE:
@@ -385,20 +399,26 @@ public class VibeSettingsActivity extends BaseFragment {
                         VibeConfig.customFontStyle,
                         idx -> {
                             VibeConfig.setInt("customFontStyle", idx);
-                            Toast.makeText(activity, "Font updated — reopen screens to apply everywhere", Toast.LENGTH_SHORT).show();
+                            if (parentLayout != null) {
+                                parentLayout.rebuildAllFragmentViews(true, true);
+                            }
+                            Toast.makeText(activity, "Font applied", Toast.LENGTH_SHORT).show();
                             refreshList();
                         });
                 break;
             case ROW_BUBBLE_RADIUS:
                 showSliderDialog("Chat Bubble Radius", VibeConfig.customBubbleRadius, 0, 24, " dp", val -> {
                     VibeConfig.setInt("customBubbleRadius", val);
+                    if (parentLayout != null) {
+                        parentLayout.rebuildAllFragmentViews(true, true);
+                    }
                     refreshList();
                 });
                 break;
             case ROW_BLUR_ALPHA:
                 showSliderDialog("Panel Blur Transparency", VibeConfig.customBlurAlpha, 55, 100, "%", val -> {
                     VibeConfig.setInt("customBlurAlpha", val);
-                    VibeThemeManager.notifyThemeChanged();
+                    VibeThemeManager.notifyThemeChanged(parentLayout);
                     refreshList();
                 });
                 break;
@@ -406,7 +426,7 @@ public class VibeSettingsActivity extends BaseFragment {
                 showAccentColorPicker();
                 break;
             case ROW_LAUNCHER_ICON:
-                showLauncherIconPicker();
+                presentFragment(new VibeIconPickerActivity());
                 break;
             case ROW_DOUBLE_TAP:
                 showSingleChoiceDialog("Double-Tap Message Action",
@@ -453,7 +473,7 @@ public class VibeSettingsActivity extends BaseFragment {
                         .setMessage("This will turn off every Vibe modification, clear custom themes, local pins, hidden/locked chat lists, and restore stock Telegram behavior.")
                         .setPositiveButton("Reset Everything", (d, w) -> {
                             VibeConfig.resetAllMods();
-                            VibeThemeManager.notifyThemeChanged();
+                            VibeThemeManager.notifyThemeChanged(parentLayout);
                             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
                             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
                             refreshList();
@@ -558,27 +578,25 @@ public class VibeSettingsActivity extends BaseFragment {
     }
 
     private void showAccentColorPicker() {
-        String[] labels = {"Theme Default", "Vibe Indigo (#6C7CFF)", "Electric Mint (#00D4AA)", "Vice Magenta (#FF2E93)", "Cyber Yellow (#FCEE0A)", "Barbie Pink (#FF3B9A)", "Quantum Cyan (#38BDF8)", "Gotham Gold (#F5B700)"};
-        int[] colors = {0, 0xFF6C7CFF, 0xFF00D4AA, 0xFFFF2E93, 0xFFFCEE0A, 0xFFFF3B9A, 0xFF38BDF8, 0xFFF5B700};
+        String[] labels = {"Theme Default", "WhatsApp Green (#25D366)", "iOS Blue (#007AFF)", "Vibe Indigo (#6C7CFF)", "Vice Magenta (#FF2E93)", "Cyber Yellow (#FCEE0A)", "Barbie Pink (#FF3B9A)", "Quantum Cyan (#38BDF8)", "Gotham Gold (#F5B700)"};
+        int[] colors = {0, 0xFF25D366, 0xFF007AFF, 0xFF6C7CFF, 0xFFFF2E93, 0xFFFCEE0A, 0xFFFF3B9A, 0xFF38BDF8, 0xFFF5B700};
         showSingleChoiceDialog("Custom Accent Color", labels, 0, idx -> {
             VibeConfig.setInt("customAccentColor", colors[idx]);
-            VibeThemeManager.notifyThemeChanged();
+            VibeThemeManager.notifyThemeChanged(parentLayout);
             refreshList();
         });
     }
 
-    private void showLauncherIconPicker() {
-        LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
-        String[] names = new String[icons.length];
-        for (int i = 0; i < icons.length; i++) {
-            names[i] = icons[i].name();
-        }
-        showSingleChoiceDialog("Select Launcher Icon", names, 0, idx -> {
-            LauncherIconController.setIcon(icons[idx]);
-            if (getParentActivity() != null) {
-                Toast.makeText(getParentActivity(), "Launcher icon changed to " + names[idx], Toast.LENGTH_SHORT).show();
+    private static String getActiveIconLabel() {
+        try {
+            for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+                if (LauncherIconController.isEnabled(icon)) {
+                    return org.telegram.messenger.LocaleController.getString(icon.title);
+                }
             }
-        });
+        } catch (Throwable ignored) {
+        }
+        return "Vibe Signature";
     }
 
     private boolean isCheckedForRow(int id) {
@@ -601,6 +619,8 @@ public class VibeSettingsActivity extends BaseFragment {
             case ROW_AI_VOICE: return VibeConfig.aiVoiceTranscription;
             case ROW_AI_TRANSLATE: return VibeConfig.aiAutoTranslate;
             case ROW_AI_TRANSLATE_OUTGOING: return VibeConfig.aiTranslateOutgoing;
+            case ROW_WHATSAPP_IOS_UI: return VibeConfig.whatsappIosUi;
+            case ROW_AUTO_MATCH_ICON: return VibeConfig.autoMatchThemeIcon;
             case ROW_UNLOCK_THEMES: return VibeConfig.unlockCustomThemes;
             case ROW_CONFIRM_CALL: return VibeConfig.confirmBeforeCall;
             case ROW_SHOW_ID_DC: return VibeConfig.showIdAndDcInfo;

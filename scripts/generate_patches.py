@@ -44,6 +44,7 @@ def build_01_build_and_branding():
         "gradle.properties",
         "TMessagesProj/build.gradle",
         "TMessagesProj/proguard-rules.pro",
+        "TMessagesProj/src/main/AndroidManifest.xml",
         "TMessagesProj/src/main/res/values/strings.xml",
         "TMessagesProj/config/release/AndroidManifest.xml",
         "TMessagesProj/config/release/AndroidManifest_SDK23.xml",
@@ -52,6 +53,112 @@ def build_01_build_and_branding():
         "TMessagesProj_App/build.gradle",
         "TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java",
     ]
+
+    replace_once(
+        "TMessagesProj/src/main/AndroidManifest.xml",
+        """            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VintageIcon\"""",
+        """            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeIosIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_ios"
+            android:roundIcon="@mipmap/vibe_launcher_ios_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeGta6Icon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_gta6"
+            android:roundIcon="@mipmap/vibe_launcher_gta6_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeCyberpunkIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_cyberpunk"
+            android:roundIcon="@mipmap/vibe_launcher_cyberpunk_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeBarbieIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_barbie"
+            android:roundIcon="@mipmap/vibe_launcher_barbie_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeScifiIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_scifi"
+            android:roundIcon="@mipmap/vibe_launcher_scifi_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VibeBatmanIcon"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@mipmap/vibe_launcher_batman"
+            android:roundIcon="@mipmap/vibe_launcher_batman_round"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:enabled="false"
+            android:name="org.telegram.messenger.VintageIcon\"""",
+    )
 
     replace_once("gradle.properties", "APP_PACKAGE=org.telegram.messenger", "APP_PACKAGE=com.vibe.telegram")
 
@@ -682,6 +789,54 @@ def build_07_dialogs_activity():
             onlySelfStories = getStoriesController().hasOnlySelfStories();
         }""",
     )
+    # 5. WhatsApp iOS Style Bottom Tab Bar & clean spacing in DialogsActivity
+    replace_once(
+        f,
+        """        contentView.addView(dialogStoriesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogStoriesCell.HEIGHT_IN_DP));
+        updateStoriesVisibility(false);
+        return fragmentView;""",
+        """        contentView.addView(dialogStoriesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogStoriesCell.HEIGHT_IN_DP));
+        updateStoriesVisibility(false);
+        org.vibe.telegram.VibeConfig.ensureLoaded();
+        if (org.vibe.telegram.VibeConfig.whatsappIosUi && !onlySelect && folderId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            actionBar.setCastShadows(false);
+            if (!org.vibe.telegram.VibeConfig.showingHiddenChats) {
+                actionBar.setTitle("Chats");
+            }
+            if (floatingButtonContainer != null && floatingButtonContainer.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams fabLp = (FrameLayout.LayoutParams) floatingButtonContainer.getLayoutParams();
+                fabLp.bottomMargin = AndroidUtilities.dp(org.vibe.telegram.ui.VibeIosBottomBar.BAR_HEIGHT_DP + 16);
+                floatingButtonContainer.setLayoutParams(fabLp);
+            }
+            if (viewPages != null && viewPages.length > 0 && viewPages[0] != null && viewPages[0].listView != null) {
+                viewPages[0].listView.setClipToPadding(false);
+                viewPages[0].listView.setPadding(
+                        viewPages[0].listView.getPaddingLeft(),
+                        viewPages[0].listView.getPaddingTop(),
+                        viewPages[0].listView.getPaddingRight(),
+                        AndroidUtilities.dp(org.vibe.telegram.ui.VibeIosBottomBar.BAR_HEIGHT_DP + 12));
+            }
+            org.vibe.telegram.ui.VibeIosBottomBar iosBottomBar = new org.vibe.telegram.ui.VibeIosBottomBar(context);
+            iosBottomBar.setTabClickListener(tabIndex -> {
+                if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_CHATS) {
+                    if (viewPages != null && viewPages.length > 0 && viewPages[0] != null && viewPages[0].listView != null) {
+                        viewPages[0].listView.smoothScrollToPosition(0);
+                    }
+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_CALLS) {
+                    presentFragment(new org.telegram.ui.CallLogActivity());
+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_VIBE) {
+                    presentFragment(new org.vibe.telegram.ui.VibeThemePickerActivity());
+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_SETTINGS) {
+                    presentFragment(new org.telegram.ui.ProfileActivity(null));
+                }
+            });
+            contentView.addView(iosBottomBar, LayoutHelper.createFrame(
+                    LayoutHelper.MATCH_PARENT,
+                    org.vibe.telegram.ui.VibeIosBottomBar.BAR_HEIGHT_DP + 1,
+                    Gravity.BOTTOM));
+        }
+        return fragmentView;""",
+    )
     emit_patch("07_dialogs_activity.patch", [f])
 
 
@@ -1030,7 +1185,51 @@ def build_10_voip_theme_and_drawer():
 				initiateCall(null, chat, hash, false, false, createCall, checkJoiner, activity, fragment, accountInstance);
 			} else {""",
     )
-    # 2. Live Vibe Theme Engine in Theme.getColor
+    # 2. Live Full-App Vibe Theme Engine in Theme.java (colors map, ResourcesProvider, getColor, isDark, wallpaper)
+    replace_once(
+        files[1],
+        """        if (accent != null) {
+            shouldDrawGradientIcons = accent.fillAccentColors(currentColorsNoAccent, currentColors);
+        }
+        if (!messages) {""",
+        """        if (accent != null) {
+            shouldDrawGradientIcons = accent.fillAccentColors(currentColorsNoAccent, currentColors);
+        }
+        org.vibe.telegram.VibeThemeManager.applyOverridesIntoMap(currentColors);
+        if (!messages) {""",
+    )
+    replace_once(
+        files[1],
+        """    public static boolean isCurrentThemeDark() {
+        return currentTheme.isDark();
+    }""",
+        """    public static boolean isCurrentThemeDark() {
+        Boolean vibeDark = org.vibe.telegram.VibeThemeManager.isOverrideDark();
+        if (vibeDark != null) {
+            return vibeDark;
+        }
+        return currentTheme.isDark();
+    }""",
+    )
+    replace_once(
+        files[1],
+        """    public static int getColor(int key, ResourcesProvider provider) {
+        if (provider != null) {
+            return provider.getColor(key);
+        }
+        return getColor(key);
+    }""",
+        """    public static int getColor(int key, ResourcesProvider provider) {
+        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
+        if (vibeColor != 0) {
+            return vibeColor;
+        }
+        if (provider != null) {
+            return provider.getColor(key);
+        }
+        return getColor(key);
+    }""",
+    )
     replace_once(
         files[1],
         """    public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
@@ -1041,6 +1240,17 @@ def build_10_voip_theme_and_drawer():
             return vibeColor;
         }
         if (!ignoreAnimation && animatingColors != null) {""",
+    )
+    replace_once(
+        files[1],
+        """    public static Drawable getCachedWallpaperNonBlocking() {
+        if (themedWallpaper != null) {""",
+        """    public static Drawable getCachedWallpaperNonBlocking() {
+        Drawable vibeWp = org.vibe.telegram.VibeThemeManager.getWallpaperDrawable();
+        if (vibeWp != null) {
+            return vibeWp;
+        }
+        if (themedWallpaper != null) {""",
     )
     # 3. Custom System Fonts in AndroidUtilities.getTypeface
     replace_once(
@@ -1054,7 +1264,7 @@ def build_10_voip_theme_and_drawer():
         }
         synchronized (typefaceCache) {""",
     )
-    # 4. Unlock all custom launcher icons without Premium & guard startup PackageManager call
+    # 4. Unlock all custom launcher icons + register 7 theme-matched Vibe icons & guard PackageManager calls
     replace_once(
         files[3],
         """    public static void tryFixLauncherIconIfNeeded() {
@@ -1075,6 +1285,59 @@ def build_10_voip_theme_and_drawer():
             }
 
             setIcon(LauncherIcon.DEFAULT);
+        } catch (Throwable ignored) {
+        }
+    }""",
+    )
+    replace_once(
+        files[3],
+        """    public enum LauncherIcon {
+        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
+        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
+        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
+        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);""",
+        """    public enum LauncherIcon {
+        VIBE_IOS("VibeIosIcon", R.drawable.vibe_icon_ios_bg, R.drawable.vibe_icon_ios_fg, R.string.VibeIconIos),
+        DEFAULT("DefaultIcon", R.drawable.vibe_icon_bg, R.drawable.vibe_icon_fg, R.string.VibeIconDefault),
+        VIBE_GTA6("VibeGta6Icon", R.drawable.vibe_icon_gta6_bg, R.drawable.vibe_icon_gta6_fg, R.string.VibeIconGta6),
+        VIBE_CYBERPUNK("VibeCyberpunkIcon", R.drawable.vibe_icon_cyberpunk_bg, R.drawable.vibe_icon_cyberpunk_fg, R.string.VibeIconCyberpunk),
+        VIBE_BARBIE("VibeBarbieIcon", R.drawable.vibe_icon_barbie_bg, R.drawable.vibe_icon_barbie_fg, R.string.VibeIconBarbie),
+        VIBE_SCIFI("VibeScifiIcon", R.drawable.vibe_icon_scifi_bg, R.drawable.vibe_icon_scifi_fg, R.string.VibeIconScifi),
+        VIBE_BATMAN("VibeBatmanIcon", R.drawable.vibe_icon_batman_bg, R.drawable.vibe_icon_batman_fg, R.string.VibeIconBatman),
+        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, false),
+        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, false),
+        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, false);""",
+    )
+    replace_once(
+        files[3],
+        """    public static void setIcon(LauncherIcon icon) {
+        Context ctx = ApplicationLoader.applicationContext;
+        PackageManager pm = ctx.getPackageManager();
+        for (LauncherIcon i : LauncherIcon.values()) {
+            pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        }
+    }""",
+        """    public static void setIcon(LauncherIcon icon) {
+        if (icon == null) {
+            return;
+        }
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            PackageManager pm = ctx.getPackageManager();
+            // Enable the newly selected launcher icon first so Android never sees zero active launcher icons
+            pm.setComponentEnabledSetting(icon.getComponentName(ctx),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            for (LauncherIcon i : LauncherIcon.values()) {
+                if (i != icon) {
+                    pm.setComponentEnabledSetting(i.getComponentName(ctx),
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                }
+            }
         } catch (Throwable ignored) {
         }
     }""",

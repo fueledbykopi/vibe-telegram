@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Gotham gold signal oval -->
+    <path android:fillColor="#FFF5B700" android:pathData="M22,54 A32,20 0 1,1 86,54 A32,20 0 1,1 22,54 Z" />
+    <!-- Stealth obsidian angular bat-V crest -->
+    <path android:fillColor="#FF0A0B0E" android:pathData="M26,48 L39,44 L45,51 L49,40 L54,46 L59,40 L63,51 L69,44 L82,48 L71,61 L62,58 L54,69 L46,58 L37,61 Z" />
+</vector>

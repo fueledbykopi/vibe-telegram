@@ -14,10 +14,40 @@ index 7c80807..df1aee9 100644
              if (!typefaceCache.containsKey(assetPath)) {
                  try {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index 4fa4bb5..09e5b6d 100644
+index 4fa4bb5..7958598 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-@@ -9485,6 +9485,10 @@ public class Theme {
+@@ -6599,6 +6599,7 @@ public class Theme {
+         if (accent != null) {
+             shouldDrawGradientIcons = accent.fillAccentColors(currentColorsNoAccent, currentColors);
+         }
++        org.vibe.telegram.VibeThemeManager.applyOverridesIntoMap(currentColors);
+         if (!messages) {
+             boolean async = !(LaunchActivity.getLastFragment() instanceof ChatActivity);
+             reloadWallpaper(async);
+@@ -6948,6 +6949,10 @@ public class Theme {
+     }
+ 
+     public static boolean isCurrentThemeDark() {
++        Boolean vibeDark = org.vibe.telegram.VibeThemeManager.isOverrideDark();
++        if (vibeDark != null) {
++            return vibeDark;
++        }
+         return currentTheme.isDark();
+     }
+ 
+@@ -9470,6 +9475,10 @@ public class Theme {
+     }
+ 
+     public static int getColor(int key, ResourcesProvider provider) {
++        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
++        if (vibeColor != 0) {
++            return vibeColor;
++        }
+         if (provider != null) {
+             return provider.getColor(key);
+         }
+@@ -9485,6 +9494,10 @@ public class Theme {
      }
  
      public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
@@ -28,6 +58,17 @@ index 4fa4bb5..09e5b6d 100644
          if (!ignoreAnimation && animatingColors != null) {
              int index = animatingColors.indexOfKey(key);
              if (index >= 0) {
+@@ -10324,6 +10337,10 @@ public class Theme {
+     }
+ 
+     public static Drawable getCachedWallpaperNonBlocking() {
++        Drawable vibeWp = org.vibe.telegram.VibeThemeManager.getWallpaperDrawable();
++        if (vibeWp != null) {
++            return vibeWp;
++        }
+         if (themedWallpaper != null) {
+             return themedWallpaper;
+         } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
 index f11b3a5..e10186e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
@@ -96,7 +137,7 @@ index ef94e3f..c8e85c5 100644
                      Browser.openUrl(LaunchActivity.this, LocaleController.getString("TelegramFaqUrl", R.string.TelegramFaqUrl));
                      drawerLayoutContainer.closeDrawer(false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-index 49bf821..6476645 100644
+index 49bf821..83af4cb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 @@ -9,13 +9,16 @@ import org.telegram.messenger.R;
@@ -121,7 +162,55 @@ index 49bf821..6476645 100644
      }
  
      public static boolean isEnabled(LauncherIcon icon) {
-@@ -65,7 +68,7 @@ public class LauncherIconController {
+@@ -25,21 +28,38 @@ public class LauncherIconController {
+     }
+ 
+     public static void setIcon(LauncherIcon icon) {
+-        Context ctx = ApplicationLoader.applicationContext;
+-        PackageManager pm = ctx.getPackageManager();
+-        for (LauncherIcon i : LauncherIcon.values()) {
+-            pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
+-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
++        if (icon == null) {
++            return;
++        }
++        try {
++            Context ctx = ApplicationLoader.applicationContext;
++            PackageManager pm = ctx.getPackageManager();
++            // Enable the newly selected launcher icon first so Android never sees zero active launcher icons
++            pm.setComponentEnabledSetting(icon.getComponentName(ctx),
++                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
++            for (LauncherIcon i : LauncherIcon.values()) {
++                if (i != icon) {
++                    pm.setComponentEnabledSetting(i.getComponentName(ctx),
++                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
++                }
++            }
++        } catch (Throwable ignored) {
+         }
+     }
+ 
+     public enum LauncherIcon {
+-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
++        VIBE_IOS("VibeIosIcon", R.drawable.vibe_icon_ios_bg, R.drawable.vibe_icon_ios_fg, R.string.VibeIconIos),
++        DEFAULT("DefaultIcon", R.drawable.vibe_icon_bg, R.drawable.vibe_icon_fg, R.string.VibeIconDefault),
++        VIBE_GTA6("VibeGta6Icon", R.drawable.vibe_icon_gta6_bg, R.drawable.vibe_icon_gta6_fg, R.string.VibeIconGta6),
++        VIBE_CYBERPUNK("VibeCyberpunkIcon", R.drawable.vibe_icon_cyberpunk_bg, R.drawable.vibe_icon_cyberpunk_fg, R.string.VibeIconCyberpunk),
++        VIBE_BARBIE("VibeBarbieIcon", R.drawable.vibe_icon_barbie_bg, R.drawable.vibe_icon_barbie_fg, R.string.VibeIconBarbie),
++        VIBE_SCIFI("VibeScifiIcon", R.drawable.vibe_icon_scifi_bg, R.drawable.vibe_icon_scifi_fg, R.string.VibeIconScifi),
++        VIBE_BATMAN("VibeBatmanIcon", R.drawable.vibe_icon_batman_bg, R.drawable.vibe_icon_batman_fg, R.string.VibeIconBatman),
+         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
+         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
+-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
+-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
+-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
++        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, false),
++        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, false),
++        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, false);
+ 
+         public final String key;
+         public final int background;
+@@ -65,7 +85,7 @@ public class LauncherIconController {
              this.background = background;
              this.foreground = foreground;
              this.title = title;

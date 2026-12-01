@@ -59,7 +59,7 @@ index a57c009..c53de21 100644
  
          vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 diff --git a/TMessagesProj/config/debug/AndroidManifest.xml b/TMessagesProj/config/debug/AndroidManifest.xml
-index 2e3a23b..a97e6c2 100644
+index 2e3a23b..dbc9de5 100644
 --- a/TMessagesProj/config/debug/AndroidManifest.xml
 +++ b/TMessagesProj/config/debug/AndroidManifest.xml
 @@ -16,7 +16,7 @@
@@ -72,7 +72,7 @@ index 2e3a23b..a97e6c2 100644
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
 diff --git a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
-index 7083b85..257ada7 100644
+index 7083b85..319348a 100644
 --- a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
 +++ b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
 @@ -18,7 +18,7 @@
@@ -85,7 +85,7 @@ index 7083b85..257ada7 100644
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
 diff --git a/TMessagesProj/config/release/AndroidManifest.xml b/TMessagesProj/config/release/AndroidManifest.xml
-index 1599d82..99fbb71 100644
+index 1599d82..053ec06 100644
 --- a/TMessagesProj/config/release/AndroidManifest.xml
 +++ b/TMessagesProj/config/release/AndroidManifest.xml
 @@ -16,7 +16,7 @@
@@ -98,7 +98,7 @@ index 1599d82..99fbb71 100644
          android:hardwareAccelerated="@bool/useHardwareAcceleration"
          android:largeHeap="true"
 diff --git a/TMessagesProj/config/release/AndroidManifest_SDK23.xml b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
-index b0d17ff..870e251 100644
+index b0d17ff..8fa1a17 100644
 --- a/TMessagesProj/config/release/AndroidManifest_SDK23.xml
 +++ b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
 @@ -18,7 +18,7 @@
@@ -126,6 +126,107 @@ index 82dc4d7..26d47d8 100644
 +-keep class org.vibe.telegram.** { *; }
 +-dontwarn org.vibe.telegram.**
 \ No newline at end of file
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index 69bd1ee..7e9152b 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -128,6 +128,96 @@
+             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeIosIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_ios"
++            android:roundIcon="@mipmap/vibe_launcher_ios_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeGta6Icon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_gta6"
++            android:roundIcon="@mipmap/vibe_launcher_gta6_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeCyberpunkIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_cyberpunk"
++            android:roundIcon="@mipmap/vibe_launcher_cyberpunk_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeBarbieIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_barbie"
++            android:roundIcon="@mipmap/vibe_launcher_barbie_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeScifiIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_scifi"
++            android:roundIcon="@mipmap/vibe_launcher_scifi_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.VibeBatmanIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/vibe_launcher_batman"
++            android:roundIcon="@mipmap/vibe_launcher_batman_round"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
+         <activity-alias
+             android:enabled="false"
+             android:name="org.telegram.messenger.VintageIcon"
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 index 00c846b..456321a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
@@ -148,7 +249,7 @@ index 00c846b..456321a 100644
          for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
              UserConfig.getInstance(a).loadConfig();
 diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
-index 14c630b..06ab70a 100644
+index 14c630b..d20ac4e 100644
 --- a/TMessagesProj/src/main/res/values/strings.xml
 +++ b/TMessagesProj/src/main/res/values/strings.xml
 @@ -1,7 +1,7 @@

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Soft pearl heart halo -->
+    <path android:fillColor="#38FFFFFF" android:pathData="M54,83 C54,83 25,65 25,45 C25,35 33,28 42,28 C47.5,28 52,31 54,35 C56,31 60.5,28 66,28 C75,28 83,35 83,45 C83,65 54,83 54,83 Z" />
+    <!-- Crisp white glossy V -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M33,38 L45,38 L54,63 L63,38 L75,38 L59,77.5 C58,79.6 56.2,80.6 54,80.6 C51.8,80.6 50,79.6 49,77.5 Z" />
+    <!-- Sparkle star -->
+    <path android:fillColor="#FFFFF0F8" android:pathData="M54,28 L56.5,35 L63.5,37.5 L56.5,40 L54,47 L51.5,40 L44.5,37.5 L51.5,35 Z" />
+</vector>
