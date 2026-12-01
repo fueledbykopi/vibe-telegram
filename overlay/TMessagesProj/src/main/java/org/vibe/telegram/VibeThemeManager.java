@@ -247,6 +247,10 @@ public final class VibeThemeManager {
         }
     }
 
+    public static boolean hasCustomWallpaper() {
+        return getWallpaperDrawable() != null;
+    }
+
     public static void applyPreset(String presetId) {
         applyPreset(presetId, null);
     }
@@ -501,7 +505,7 @@ public final class VibeThemeManager {
      * Returns 0 if no Vibe override applies to {@code key}.
      */
     public static int resolveColorOverride(int key) {
-        if (buildingCache) {
+        if (key < 0 || buildingCache) {
             return 0;
         }
         try {

@@ -14,7 +14,7 @@ index 7c80807..df1aee9 100644
              if (!typefaceCache.containsKey(assetPath)) {
                  try {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index 4fa4bb5..7958598 100644
+index 4fa4bb5..692a7fd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 @@ -6599,6 +6599,7 @@ public class Theme {
@@ -36,29 +36,21 @@ index 4fa4bb5..7958598 100644
          return currentTheme.isDark();
      }
  
-@@ -9470,6 +9475,10 @@ public class Theme {
-     }
- 
-     public static int getColor(int key, ResourcesProvider provider) {
-+        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
-+        if (vibeColor != 0) {
-+            return vibeColor;
-+        }
-         if (provider != null) {
-             return provider.getColor(key);
-         }
-@@ -9485,6 +9494,10 @@ public class Theme {
+@@ -9485,6 +9490,13 @@ public class Theme {
      }
  
      public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
 +        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
 +        if (vibeColor != 0) {
++            if (isDefault != null && isDefault.length > 0) {
++                isDefault[0] = false;
++            }
 +            return vibeColor;
 +        }
          if (!ignoreAnimation && animatingColors != null) {
              int index = animatingColors.indexOfKey(key);
              if (index >= 0) {
-@@ -10324,6 +10337,10 @@ public class Theme {
+@@ -10324,6 +10336,10 @@ public class Theme {
      }
  
      public static Drawable getCachedWallpaperNonBlocking() {
@@ -69,6 +61,23 @@ index 4fa4bb5..7958598 100644
          if (themedWallpaper != null) {
              return themedWallpaper;
          } else {
+@@ -10332,10 +10348,16 @@ public class Theme {
+     }
+ 
+     public static boolean isWallpaperMotion() {
++        if (org.vibe.telegram.VibeThemeManager.hasCustomWallpaper()) {
++            return false;
++        }
+         return isWallpaperMotion;
+     }
+ 
+     public static boolean isPatternWallpaper() {
++        if (org.vibe.telegram.VibeThemeManager.hasCustomWallpaper()) {
++            return false;
++        }
+         String selectedBgSlug = getSelectedBackgroundSlug();
+         return isPatternWallpaper || "CJz3BZ6YGEYBAAAABboWp6SAv04".equals(selectedBgSlug) || "qeZWES8rGVIEAAAARfWlK1lnfiI".equals(selectedBgSlug);
+     }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java
 index f11b3a5..e10186e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java

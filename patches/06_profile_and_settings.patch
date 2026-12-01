@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 2bf75cd..636c090 100644
+index 2bf75cd..1aa79e3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 @@ -539,6 +539,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
@@ -17,7 +17,7 @@ index 2bf75cd..636c090 100644
      public boolean onFragmentCreate() {
 +        if (arguments == null) {
 +            arguments = new Bundle();
-+            arguments.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
++            arguments.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
 +        }
          userId = arguments.getLong("user_id", 0);
          chatId = arguments.getLong("chat_id", 0);

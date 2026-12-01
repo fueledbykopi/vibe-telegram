@@ -34,6 +34,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.LauncherIconController;
 import org.vibe.telegram.VibeConfig;
+import org.vibe.telegram.VibeCrashLogger;
 import org.vibe.telegram.VibeDatabaseHelper;
 import org.vibe.telegram.VibeSecurityManager;
 import org.vibe.telegram.VibeThemeManager;
@@ -122,11 +123,13 @@ public class VibeSettingsActivity extends BaseFragment {
 
     private static final int ROW_DISABLE_REACTIONS_ANIM = 501;
     private static final int ROW_CLEAR_ARCHIVE = 502;
+    private static final int ROW_VIEW_CRASH_LOG = 503;
     private static final int ROW_RESET_ALL = 601;
 
     private RecyclerListView listView;
     private ListAdapter listAdapter;
     private final List<RowItem> rows = new ArrayList<>();
+    private boolean firstResume = true;
 
     @Override
     public boolean onFragmentCreate() {
@@ -138,7 +141,11 @@ public class VibeSettingsActivity extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
-        refreshList();
+        if (firstResume) {
+            firstResume = false;
+        } else {
+            refreshList();
+        }
     }
 
     private void buildRows() {
@@ -210,6 +217,8 @@ public class VibeSettingsActivity extends BaseFragment {
         rows.add(new RowItem(TYPE_HEADER, 0, "Performance & Maintenance", null));
         rows.add(new RowItem(TYPE_CHECK, ROW_DISABLE_REACTIONS_ANIM, "Disable Reactions & Animated Emoji", "Smooth 60/120Hz scrolling on lightweight devices"));
         rows.add(new RowItem(TYPE_SETTING, ROW_CLEAR_ARCHIVE, "Clear Local Deleted/Edit Archive", "Free SQLite storage"));
+        rows.add(new RowItem(TYPE_SETTING, ROW_VIEW_CRASH_LOG, "View Last Crash Log",
+                TextUtils.isEmpty(VibeCrashLogger.getLastCrashLog()) ? "None" : "Tap to Copy"));
         rows.add(new RowItem(TYPE_SETTING, ROW_RESET_ALL, "Reset All Vibe Mods", "Restore Stock"));
         rows.add(new RowItem(TYPE_INFO, 0, "Vibe Tele — Clean, modular open-source Telegram fork. Reset All Vibe Mods immediately reverts every tweak back to stock defaults.", null));
     }
@@ -220,25 +229,34 @@ public class VibeSettingsActivity extends BaseFragment {
         if (rows.isEmpty()) {
             buildRows();
         }
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setAllowOverlayTitle(true);
-        actionBar.setCastShadows(false);
-        actionBar.setTitle("Vibe Settings");
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override
-            public void onItemClick(int id) {
-                if (id == -1) {
-                    finishFragment();
+        if (actionBar != null) {
+            actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+            actionBar.setAllowOverlayTitle(true);
+            actionBar.setCastShadows(false);
+            actionBar.setTitle("Vibe Settings");
+            actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+                @Override
+                public void onItemClick(int id) {
+                    if (id == -1) {
+                        finishFragment();
+                    }
                 }
-            }
-        });
+            });
+        }
 
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
         listView = new RecyclerListView(context);
-        listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+        listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
+            @Override
+            public boolean supportsPredictiveItemAnimations() {
+                return false;
+            }
+        });
         listView.setVerticalScrollBarEnabled(false);
+        listView.setLayoutAnimation(null);
+        listView.setItemAnimator(null);
         listAdapter = new ListAdapter(context);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener((view, position) -> {
@@ -476,6 +494,9 @@ public class VibeSettingsActivity extends BaseFragment {
                         })
                         .setNegativeButton("Cancel", null)
                         .show();
+                break;
+            case ROW_VIEW_CRASH_LOG:
+                VibeCrashLogger.showCrashDialog(activity, VibeCrashLogger.getLastCrashLog());
                 break;
             case ROW_RESET_ALL:
                 new AlertDialog.Builder(activity)

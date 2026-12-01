@@ -324,6 +324,13 @@ def getAppHash(){
 
     replace_once(
         "TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java",
+        """        super.onCreate();""",
+        """        super.onCreate();
+        org.vibe.telegram.VibeCrashLogger.install(this);""",
+    )
+
+    replace_once(
+        "TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java",
         """        SharedConfig.loadConfig();
         SharedPrefsHelper.init(applicationContext);""",
         """        SharedConfig.loadConfig();
@@ -620,7 +627,7 @@ def build_06_profile_and_settings():
     public boolean onFragmentCreate() {
         if (arguments == null) {
             arguments = new Bundle();
-            arguments.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
+            arguments.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
         }
         userId = arguments.getLong("user_id", 0);""",
     )
@@ -835,6 +842,9 @@ def build_07_dialogs_activity():
             }
             org.vibe.telegram.ui.VibeIosBottomBar iosBottomBar = new org.vibe.telegram.ui.VibeIosBottomBar(context);
             iosBottomBar.setTabClickListener(tabIndex -> {
+                if (getParentActivity() == null || isFinishing()) {
+                    return;
+                }
                 if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_CHATS) {
                     if (viewPages != null && viewPages.length > 0 && viewPages[0] != null && viewPages[0].listView != null) {
                         viewPages[0].listView.smoothScrollToPosition(0);
@@ -845,7 +855,7 @@ def build_07_dialogs_activity():
                     presentFragment(new org.vibe.telegram.ui.VibeSettingsActivity());
                 } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_PROFILE) {
                     android.os.Bundle profileArgs = new android.os.Bundle();
-                    profileArgs.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
+                    profileArgs.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
                     presentFragment(new org.telegram.ui.ProfileActivity(profileArgs));
                 }
             });
@@ -855,6 +865,19 @@ def build_07_dialogs_activity():
                     Gravity.BOTTOM));
         }
         return fragmentView;""",
+    )
+    # 6. Show pending VibeCrashLogger report dialog on resume if a previous crash occurred
+    replace_once(
+        f,
+        """    @Override
+    public void onResume() {
+        super.onResume();
+        if (dialogStoriesCell != null) {""",
+        """    @Override
+    public void onResume() {
+        super.onResume();
+        org.vibe.telegram.VibeCrashLogger.showPendingCrashDialog(getParentActivity());
+        if (dialogStoriesCell != null) {""",
     )
     emit_patch("07_dialogs_activity.patch", [f])
 
@@ -1232,30 +1255,14 @@ def build_10_voip_theme_and_drawer():
     )
     replace_once(
         files[1],
-        """    public static int getColor(int key, ResourcesProvider provider) {
-        if (provider != null) {
-            return provider.getColor(key);
-        }
-        return getColor(key);
-    }""",
-        """    public static int getColor(int key, ResourcesProvider provider) {
-        int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
-        if (vibeColor != 0) {
-            return vibeColor;
-        }
-        if (provider != null) {
-            return provider.getColor(key);
-        }
-        return getColor(key);
-    }""",
-    )
-    replace_once(
-        files[1],
         """    public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
         if (!ignoreAnimation && animatingColors != null) {""",
         """    public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
         int vibeColor = org.vibe.telegram.VibeThemeManager.resolveColorOverride(key);
         if (vibeColor != 0) {
+            if (isDefault != null && isDefault.length > 0) {
+                isDefault[0] = false;
+            }
             return vibeColor;
         }
         if (!ignoreAnimation && animatingColors != null) {""",
@@ -1270,6 +1277,25 @@ def build_10_voip_theme_and_drawer():
             return vibeWp;
         }
         if (themedWallpaper != null) {""",
+    )
+    replace_once(
+        files[1],
+        """    public static boolean isWallpaperMotion() {
+        return isWallpaperMotion;
+    }
+
+    public static boolean isPatternWallpaper() {""",
+        """    public static boolean isWallpaperMotion() {
+        if (org.vibe.telegram.VibeThemeManager.hasCustomWallpaper()) {
+            return false;
+        }
+        return isWallpaperMotion;
+    }
+
+    public static boolean isPatternWallpaper() {
+        if (org.vibe.telegram.VibeThemeManager.hasCustomWallpaper()) {
+            return false;
+        }""",
     )
     # 3. Custom System Fonts in AndroidUtilities.getTypeface
     replace_once(
