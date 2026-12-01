@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index e564262..3caf7bd 100644
+index e564262..c5f3fd9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -3281,6 +3281,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3281,6 +3281,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
@@ -10,7 +10,8 @@ index e564262..3caf7bd 100644
 +                    org.vibe.telegram.VibeHooks.onDialogsHeaderSecretLongPress(getParentActivity(), currentAccount, () -> {
 +                        if (getActionBar() != null) {
 +                            getActionBar().setTitle(org.vibe.telegram.VibeConfig.showingHiddenChats
-+                                    ? "Hidden Chats" : LocaleController.getString("AppName", R.string.AppName));
++                                    ? "Hidden Chats"
++                                    : (org.vibe.telegram.VibeConfig.whatsappIosUi ? "Chats" : LocaleController.getString("AppName", R.string.AppName)));
 +                        }
 +                        updateVisibleRows(0);
 +                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
@@ -20,7 +21,7 @@ index e564262..3caf7bd 100644
              }
          }
          if (!onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) {
-@@ -5413,6 +5424,44 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -5413,6 +5425,46 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          contentView.addView(rightSlidingDialogContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
          contentView.addView(dialogStoriesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogStoriesCell.HEIGHT_IN_DP));
          updateStoriesVisibility(false);
@@ -51,10 +52,12 @@ index e564262..3caf7bd 100644
 +                    }
 +                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_CALLS) {
 +                    presentFragment(new org.telegram.ui.CallLogActivity());
-+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_VIBE) {
-+                    presentFragment(new org.vibe.telegram.ui.VibeThemePickerActivity());
-+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_SETTINGS) {
-+                    presentFragment(new org.telegram.ui.ProfileActivity(null));
++                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_VIBE_SETTINGS) {
++                    presentFragment(new org.vibe.telegram.ui.VibeSettingsActivity());
++                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_PROFILE) {
++                    android.os.Bundle profileArgs = new android.os.Bundle();
++                    profileArgs.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
++                    presentFragment(new org.telegram.ui.ProfileActivity(profileArgs));
 +                }
 +            });
 +            contentView.addView(iosBottomBar, LayoutHelper.createFrame(
@@ -65,7 +68,7 @@ index e564262..3caf7bd 100644
          return fragmentView;
      }
  
-@@ -10788,7 +10837,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -10788,7 +10840,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
          MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
          if (dialogsType == DIALOGS_TYPE_DEFAULT) {
@@ -74,7 +77,7 @@ index e564262..3caf7bd 100644
          } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
              return messagesController.dialogsServerOnly;
          } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
-@@ -11301,6 +11350,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -11301,6 +11353,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      public void didSelectResult(final long dialogId, int topicId, boolean useAlert, final boolean param, TopicsFragment topicsFragment) {
@@ -85,7 +88,7 @@ index e564262..3caf7bd 100644
          if (!checkCanWrite(dialogId)) {
              return;
          }
-@@ -12450,9 +12503,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -12450,9 +12506,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          if (StoryRecorder.isVisible() || (getLastStoryViewer() != null && getLastStoryViewer().isFullyVisible())) {
              animated = false;
          }

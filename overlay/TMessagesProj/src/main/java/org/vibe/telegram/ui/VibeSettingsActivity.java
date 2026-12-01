@@ -135,6 +135,12 @@ public class VibeSettingsActivity extends BaseFragment {
         return super.onFragmentCreate();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshList();
+    }
+
     private void buildRows() {
         rows.clear();
 
@@ -210,6 +216,10 @@ public class VibeSettingsActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        VibeConfig.ensureLoaded();
+        if (rows.isEmpty()) {
+            buildRows();
+        }
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setCastShadows(false);

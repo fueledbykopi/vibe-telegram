@@ -115,36 +115,39 @@ public final class VibeHooks {
      * before overwriting the cached message in MessagesStorage.
      */
     public static void archiveEditedMessage(int account, TLRPC.Message updatedMessage, MessagesController controller) {
-        VibeConfig.ensureLoaded();
-        if (!VibeConfig.editHistoryLogger || updatedMessage == null || controller == null) {
-            return;
-        }
-        long dialogId = MessageObject.getDialogId(updatedMessage);
-        int msgId = updatedMessage.id;
+        try {
+            VibeConfig.ensureLoaded();
+            if (!VibeConfig.editHistoryLogger || updatedMessage == null || controller == null) {
+                return;
+            }
+            long dialogId = MessageObject.getDialogId(updatedMessage);
+            int msgId = updatedMessage.id;
 
-        String previousText = null;
-        ArrayList<MessageObject> cached = controller.dialogMessage.get(dialogId);
-        if (cached != null) {
-            for (int i = 0; i < cached.size(); i++) {
-                MessageObject mo = cached.get(i);
-                if (mo != null && mo.getId() == msgId && mo.messageOwner != null) {
-                    previousText = mo.messageOwner.message;
-                    break;
+            String previousText = null;
+            ArrayList<MessageObject> cached = controller.dialogMessage.get(dialogId);
+            if (cached != null) {
+                for (int i = 0; i < cached.size(); i++) {
+                    MessageObject mo = cached.get(i);
+                    if (mo != null && mo.getId() == msgId && mo.messageOwner != null) {
+                        previousText = mo.messageOwner.message;
+                        break;
+                    }
                 }
             }
-        }
-        if (TextUtils.isEmpty(previousText)) {
-            // Fallback: check local DB or record the edited snapshot itself so history is never empty
-            TLRPC.Message oldMsg = MessagesStorage.getInstance(account).getMessage(dialogId, msgId);
-            if (oldMsg != null && !TextUtils.isEmpty(oldMsg.message)) {
-                previousText = oldMsg.message;
+            if (TextUtils.isEmpty(previousText)) {
+                TLRPC.Message oldMsg = MessagesStorage.getInstance(account).getMessage(dialogId, msgId);
+                if (oldMsg != null && !TextUtils.isEmpty(oldMsg.message)) {
+                    previousText = oldMsg.message;
+                }
             }
-        }
-        if (!TextUtils.isEmpty(previousText) && !previousText.equals(updatedMessage.message)) {
-            VibeDatabaseHelper db = VibeDatabaseHelper.getInstance();
-            if (db != null) {
-                db.recordEditVersion(account, dialogId, msgId, previousText);
+            if (!TextUtils.isEmpty(previousText) && !previousText.equals(updatedMessage.message)) {
+                VibeDatabaseHelper db = VibeDatabaseHelper.getInstance();
+                if (db != null) {
+                    db.recordEditVersion(account, dialogId, msgId, previousText);
+                }
             }
+        } catch (Throwable t) {
+            FileLog.e(t);
         }
     }
 

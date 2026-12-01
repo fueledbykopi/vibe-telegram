@@ -129,14 +129,20 @@ public class VibeIconPickerActivity extends BaseFragment {
 
         ImageView bgView = new ImageView(context);
         bgView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        bgView.setImageResource(icon.background);
+        try {
+            bgView.setImageResource(icon.background);
+        } catch (Throwable ignored) {
+        }
         iconBox.addView(bgView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         ImageView fgView = new ImageView(context);
         fgView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         fgView.setScaleX(1.22f);
         fgView.setScaleY(1.22f);
-        fgView.setImageResource(icon.foreground);
+        try {
+            fgView.setImageResource(icon.foreground);
+        } catch (Throwable ignored) {
+        }
         iconBox.addView(fgView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         row.addView(iconBox);

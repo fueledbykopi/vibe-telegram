@@ -610,6 +610,20 @@ def build_05_file_load_operation():
 
 def build_06_profile_and_settings():
     f = "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    # Defensive null-guard on arguments so ProfileActivity can never NPE when opened without args
+    replace_once(
+        f,
+        """    @Override
+    public boolean onFragmentCreate() {
+        userId = arguments.getLong("user_id", 0);""",
+        """    @Override
+    public boolean onFragmentCreate() {
+        if (arguments == null) {
+            arguments = new Bundle();
+            arguments.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
+        }
+        userId = arguments.getLong("user_id", 0);""",
+    )
     # Add vibeSettingsRow & vibeIdDcRow fields
     replace_once(
         f,
@@ -674,11 +688,13 @@ def build_06_profile_and_settings():
         """                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);""",
         """                        detailCell.setTextAndValue(org.vibe.telegram.VibeHooks.formatPhoneOrMask(text), LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);""",
     )
-    # Bind vibeIdDcRow & mask numberRow
+    # Bind vibeIdDcRow & mask numberRow (preserve setContentDescriptionValueFirst on numberRow)
     replace_once(
         f,
-        """                        detailCell.setTextAndValue(value, LocaleController.getString("TapToChangePhone", R.string.TapToChangePhone), true);""",
+        """                        detailCell.setTextAndValue(value, LocaleController.getString("TapToChangePhone", R.string.TapToChangePhone), true);
+                        detailCell.setContentDescriptionValueFirst(false);""",
         """                        detailCell.setTextAndValue(org.vibe.telegram.VibeHooks.formatPhoneOrMask(value), LocaleController.getString("TapToChangePhone", R.string.TapToChangePhone), true);
+                        detailCell.setContentDescriptionValueFirst(false);
                     } else if (position == vibeIdDcRow) {
                         TLRPC.User u = userId != 0 ? getMessagesController().getUser(userId) : null;
                         TLRPC.Chat c = chatId != 0 ? getMessagesController().getChat(chatId) : null;
@@ -735,7 +751,8 @@ def build_07_dialogs_activity():
                     org.vibe.telegram.VibeHooks.onDialogsHeaderSecretLongPress(getParentActivity(), currentAccount, () -> {
                         if (getActionBar() != null) {
                             getActionBar().setTitle(org.vibe.telegram.VibeConfig.showingHiddenChats
-                                    ? "Hidden Chats" : LocaleController.getString("AppName", R.string.AppName));
+                                    ? "Hidden Chats"
+                                    : (org.vibe.telegram.VibeConfig.whatsappIosUi ? "Chats" : LocaleController.getString("AppName", R.string.AppName)));
                         }
                         updateVisibleRows(0);
                         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
@@ -824,10 +841,12 @@ def build_07_dialogs_activity():
                     }
                 } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_CALLS) {
                     presentFragment(new org.telegram.ui.CallLogActivity());
-                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_VIBE) {
-                    presentFragment(new org.vibe.telegram.ui.VibeThemePickerActivity());
-                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_SETTINGS) {
-                    presentFragment(new org.telegram.ui.ProfileActivity(null));
+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_VIBE_SETTINGS) {
+                    presentFragment(new org.vibe.telegram.ui.VibeSettingsActivity());
+                } else if (tabIndex == org.vibe.telegram.ui.VibeIosBottomBar.TAB_PROFILE) {
+                    android.os.Bundle profileArgs = new android.os.Bundle();
+                    profileArgs.putLong("user_id", UserConfig.getInstance(currentAccount).clientUserId);
+                    presentFragment(new org.telegram.ui.ProfileActivity(profileArgs));
                 }
             });
             contentView.addView(iosBottomBar, LayoutHelper.createFrame(

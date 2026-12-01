@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -23,18 +24,18 @@ import org.vibe.telegram.VibeThemeManager;
  * VibeIosBottomBar - Clean, lightweight, 120Hz-smooth latest WhatsApp iOS style bottom tab bar
  * for DialogsActivity.
  *
- * Features:
- *  - Frosted translucent iOS bar surface + crisp 0.5dp top hairline divider
- *  - 4 native tabs: Chats, Calls, Vibe (Themes & Mods), Settings
- *  - Active pill/icon highlight in the current theme's accent color
- *  - Zero allocation during draw, instant live theme updates via {@link #updateColors()}
+ * 4 native tabs:
+ *   0: Chats
+ *   1: Calls
+ *   2: Vibe Settings
+ *   3: Profile
  */
 public class VibeIosBottomBar extends FrameLayout {
 
     public static final int TAB_CHATS = 0;
     public static final int TAB_CALLS = 1;
-    public static final int TAB_VIBE = 2;
-    public static final int TAB_SETTINGS = 3;
+    public static final int TAB_VIBE_SETTINGS = 2;
+    public static final int TAB_PROFILE = 3;
 
     public static final int BAR_HEIGHT_DP = 58;
 
@@ -63,8 +64,8 @@ public class VibeIosBottomBar extends FrameLayout {
 
         addTab(context, TAB_CHATS, "Chats", R.drawable.ic_ios_tab_chats);
         addTab(context, TAB_CALLS, "Calls", R.drawable.ic_ios_tab_calls);
-        addTab(context, TAB_VIBE, "Vibe", R.drawable.ic_ios_tab_vibe);
-        addTab(context, TAB_SETTINGS, "Settings", R.drawable.ic_ios_tab_settings);
+        addTab(context, TAB_VIBE_SETTINGS, "Vibe Settings", R.drawable.ic_ios_tab_vibe);
+        addTab(context, TAB_PROFILE, "Profile", R.drawable.ic_ios_tab_profile);
 
         setClickable(true);
         updateColors();
@@ -86,7 +87,7 @@ public class VibeIosBottomBar extends FrameLayout {
         LinearLayout tab = new LinearLayout(context);
         tab.setOrientation(LinearLayout.VERTICAL);
         tab.setGravity(Gravity.CENTER);
-        tab.setPadding(0, AndroidUtilities.dp(5), 0, AndroidUtilities.dp(4));
+        tab.setPadding(AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(4));
 
         FrameLayout iconContainer = new FrameLayout(context);
         View pill = new View(context);
@@ -103,8 +104,9 @@ public class VibeIosBottomBar extends FrameLayout {
 
         TextView tv = new TextView(context);
         tv.setText(title);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
         tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setGravity(Gravity.CENTER);
         labels[index] = tv;
         tab.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 1, 0, 0));
